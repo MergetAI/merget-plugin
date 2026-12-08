@@ -15,7 +15,7 @@ served by `api_version: "2026-09"`.
 | Field | Type | Meaning |
 |-------|------|---------|
 | `api_version` | string | `"2026-09"` |
-| `repo` | object | `{id, full_name, mode, target_branch}`; `mode` is `advisory` \| `queue` \| `autonomous` |
+| `repo` | object | `{id, full_name, mode, target_branch}`; `mode` is `queue`, or `advisory` \| `autonomous` on a repository Merget has not moved from those retired modes yet |
 | `pull_request` | object \| null | `{number, title, author_login, head_sha, base_ref, draft, state, url}`; null for a run that was not about a PR |
 | `run` | object \| null | the run the findings come from (below); null when no run has completed |
 | `verdict` | object | `{status, blocking_count, warning_count, advisory_count, shadowed_count, conflict_count, would_block_in_queue_mode}`; once Merget serves the review reading, also `review_count` (absent when zero) and `inherited` (absent when empty), below |

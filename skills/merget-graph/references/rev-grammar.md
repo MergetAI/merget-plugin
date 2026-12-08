@@ -9,7 +9,7 @@ full SHA. Forms, in the order they are tried:
 | `<sha>` (7–40 hex) | that commit | a short prefix must be unique in Merget's mirror of the repository |
 | `pr:<n>:head` | `pull_requests.head_sha` of PR `n` — the PR as last pushed | the usual "this PR" rev |
 | `pr:<n>:base` | `base_sha` of the latest run for PR `n` — the target tip that run analysed | not the branch tip *now*; pair it with `run.base_sha` from the findings document |
-| `pr:<n>:merge` | `prepared_head` of the latest run — Merget's certified merge commit | only when a run prepared the PR (queue/autonomous modes); otherwise `rev_unresolved` |
+| `pr:<n>:merge` | `prepared_head` of the latest run — Merget's certified merge commit | only when a run prepared the PR (Queue mode); otherwise `rev_unresolved` |
 | `branch:<name>` | the branch tip as the mirror last fetched it | may lag GitHub by a fetch |
 | `<name>` | anything else is read as `branch:<name>` | `main` = `branch:main` |
 
@@ -23,7 +23,7 @@ Unresolvable forms are 400 `rev_unresolved` with `{"rev": "…"}`.
 | what the PR's findings were computed against | `pr:N:base` (matches `run.base_sha`) |
 | what the PR changed at symbol level | `diff`: `rev: pr:N:base`, `to: pr:N:head` |
 | what moved under the PR since its last run | `diff`: `rev: pr:N:base`, `to: branch:<target>` |
-| how the certified merge looks (queue/autonomous) | `pr:N:merge` |
+| how the certified merge looks (Queue mode) | `pr:N:merge` |
 | a specific commit from a stack trace or a bisect | the sha |
 | the target branch as it is now | `branch:main` (or the repository's `target_branch`) |
 
