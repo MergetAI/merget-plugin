@@ -11,7 +11,7 @@ Merget is a semantic merge queue. For every pull request it builds code property
 
 | `repo.mode` | What Merget does |
 |------|----------------|
-| `queue` | Orders PRs into a merge plan and holds a PR with blocking findings; the GitHub merge queue enforces it. It prepares and tests them and lands them when a person asks. |
+| `queue` | Orders PRs into a merge plan, prepares and tests them, and lands them when a person asks. It holds a PR with blocking findings; GitHub enforces the hold only where the target branch's protection requires Merget's check (`queue.enforcement.status` `enforced`), and elsewhere a person can still merge a held PR in GitHub. |
 | `advisory` (retired) | Comments on the PR and reports a check; **nothing is enforced**. The verdict says what queue mode *would* do. |
 | `autonomous` (retired) | Queue mode, and Merget lands a green batch itself. |
 

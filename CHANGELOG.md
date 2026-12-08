@@ -65,9 +65,11 @@ Queue mode).
   keys only Autonomous read (`batch.landing`, `batch.ci_failure`) and the
   per-mode defaults (`batch.enabled` and `trunk.verify`, on in Queue mode)
   say Autonomous is retired; `merget-pr` reads `repo.mode` as data, Queue
-  for every repository. The README's first run turns a repository on in
-  Queue mode. The word advisory for findings that never block is
-  unchanged.
+  for every repository, and says GitHub enforces Queue mode's hold on a
+  pull request only where the target branch's protection requires
+  Merget's check (`queue.enforcement`). The README's first run turns a
+  repository on in Queue mode. The word advisory for findings that never
+  block is unchanged.
 
 ## 0.9.1 — 2026-11-27
 
