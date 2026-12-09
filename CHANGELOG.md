@@ -32,6 +32,45 @@ names or values only:
 The version header became `Merget-Api-Version` at the same time;
 `Sema-Api-Version` comes beside it until a later Merget release drops it.
 
+## 0.10.0 — 2026-12-10
+
+Queue is the only mode. **Release this with or after the Merget release
+that retires Advisory and Autonomous** (`merget_repo_update` then refuses
+them with 400 `mode_retired`, and turning a repository on always puts it in
+Queue mode).
+
+- **Queue is the only mode.** `merget-setup` no longer offers, asks for or
+  names a mode. Before turning a repository on, it says what Queue mode
+  does and what turning the repository on lets Merget write, gets the
+  human's yes, and sends `merget_repo_update {repo, enabled: true}` once
+  `readiness.modes.queue` reads ready. Turning a repository on puts it in
+  Queue mode, whatever mode it stored. The three-mode table gives way to a
+  Queue mode section with the words to say. A repository still stored in a
+  retired mode is moved by Merget, or sooner with `mode: "queue"` on the
+  human's yes. The readiness entries for `advisory` and `autonomous` are
+  still served, and the skills never offer them.
+- **`mode` takes `queue` only.** Both skills' tools references give
+  `merget_repo_update`'s `mode` as `queue`, optional, and name 400
+  `mode_retired` (Advisory or Autonomous asked for) and `invalid_mode`.
+  `merget-operate` no longer lists the mode among the settings to change,
+  and its rule 3 confirms turning a repository on, or moving one to Queue
+  mode, after the same words.
+- **Pausing applies to Queue mode.** `merget-operate` says that a pause,
+  still an organization owner's step in the dashboard, stops every merge
+  Merget makes until someone resumes: `land` is refused 409 `queue_paused`
+  (merge anyway reads `override_unavailable`), a standing land request is
+  declined with the pause's sentence, Merget goes on preparing and testing,
+  and people can still merge in GitHub.
+- **Retired wording.** "Land it now", `land_not_applicable`, the policy
+  keys only Autonomous read (`batch.landing`, `batch.ci_failure`) and the
+  per-mode defaults (`batch.enabled` and `trunk.verify`, on in Queue mode)
+  say Autonomous is retired; `merget-pr` reads `repo.mode` as data, Queue
+  for every repository, and says GitHub enforces Queue mode's hold on a
+  pull request only where the target branch's protection requires
+  Merget's check (`queue.enforcement`). The README's first run turns a
+  repository on in Queue mode. The word advisory for findings that never
+  block is unchanged.
+
 ## 0.9.1 — 2026-11-27
 
 The mode a repository turns on in, with a yes. **Release this before the

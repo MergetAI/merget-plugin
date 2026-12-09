@@ -16,14 +16,14 @@ the state you are given, then read again.
 | `github_unlinked` | `link_github` | installed, but the human has no GitHub account linked, so no private repository can be shown | the human links one at `next_step.url` (Merget's setup page, which then carries on to the repository); you wait with `merget_setup_wait` |
 | `no_visible_repos` | `none` | the linked GitHub account cannot read any repository the App is installed on | a GitHub admin adds repositories to the installation or grants the account access, or an owner connects another installation at `next_step.url`; then `merget_installation_sync` |
 | `access_unconfirmed` | `none` | Merget could not confirm the account's GitHub access yet (the check is running, or GitHub did not answer) | nobody: read again shortly |
-| `no_enabled_repos` | `enable_repository` | repositories to see, none enabled | you, with the human's yes to a mode: offer the one `merget_repos_list` shows for the repository (usually `queue` for one never turned on; one that was on before shows its own), say what it does, and offer `advisory` (comments only) too; then `merget_repo_update {repo, enabled: true, mode}` on one they hold maintain or admin on, naming the mode they chose, once its readiness is `ready` (SKILL.md, step 4) |
+| `no_enabled_repos` | `enable_repository` | repositories to see, none enabled | you, with the human's yes: say what Queue mode does and lets Merget write (SKILL.md, "Queue mode"; there is no mode to choose), then `merget_repo_update {repo, enabled: true}` on one they hold maintain or admin on, which turns it on in Queue mode, once `readiness.modes.queue` is `ready` (SKILL.md, step 4) |
 | `no_enabled_repos_locked` | `none` | none enabled, and the human holds neither maintain nor admin on any repository they see | someone with that access enables the first one |
 | `no_open_prs` | `open_pull_request` | set up; no open pull request on an enabled repository | nobody: Merget analyses the next pull request opened against the target branch |
 | `ready` | `none` | enabled repositories with open pull requests: Merget is working | done |
 
 Beside the state:
 
-- `counts`: `installations`, `active_installations`, `suspended_installations`, `visible_repos`, `enabled_repos`, `queueing_repos` (enabled in queue or autonomous mode), `open_prs`.
+- `counts`: `installations`, `active_installations`, `suspended_installations`, `visible_repos`, `enabled_repos`, `queueing_repos` (enabled in Queue mode, counting one still stored in the retired Autonomous mode), `open_prs`.
 - `github`: the human's linked GitHub account (`user_id`, `login`, `source`), or null.
 - `access`: `{checking, degraded}` — whether the repository lists may still be missing what the account can read.
 
@@ -64,5 +64,5 @@ A row may carry instead of `setup`:
 
 - Connecting GitHub is an owner's step, in Merget's dashboard: on the organization's setup page (`next_step.url` of `install_github_app` and `link_github`) an owner installs Merget's GitHub App on the GitHub account that owns the repositories, or connects an installation that already exists; the page links the human's GitHub account first when it is not. No tool installs the App, connects or releases an installation, or finds installations to connect: an agent never acts as an owner, whoever its user is. Settings › GitHub keeps the same controls for every later installation.
 - After the install, GitHub sends the human's browser back to Merget, which connects the installation to the organization they started from and returns to the setup page, which turns the named repository on in Queue mode. `merget_setup_wait` sees each of these. If `merget_status` still reads `no_installation` once the human says they finished, ask what they saw: the install may not have finished, or it was connected to another Merget organization.
-- An admin of the GitHub account accepts new App permissions (Contents: write for queue and autonomous mode) on the installation's GitHub settings page. Merget learns of it from GitHub, or at once from `merget_installation_sync`.
+- An admin of the GitHub account accepts new App permissions (Contents: write, which Queue mode needs) on the installation's GitHub settings page. Merget learns of it from GitHub, or at once from `merget_installation_sync`.
 - `merget_installation_sync` (`merget:repos.write`) re-reads an installation from GitHub: its permissions, its repository list and their visibility. Without `installation` it syncs every installation of the organization (that also needs `merget:org.read`). An installation GitHub no longer has is removed from the organization and its queued work cancelled; its row then reads `ok: false` with the error `installation_removed`. Tell the human if it happens.
