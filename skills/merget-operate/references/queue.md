@@ -90,19 +90,20 @@ still being prepared and what a person holds.
 
 ## Merge proposals
 
-`merget_queue_get {repo, view: "proposal"}` answers what one `land` merges
-now: the offer from its first pull request, in merge order, under a code.
-With `number`, everything through that pull request, rounded up to the end
-of the batch it is in (a pull request of another queue is read in its own);
-with `exact: true` as well, cut inside that batch instead; without
-`number`, the whole offer. With `code`, that code's proposal again:
-`changed: false` while the code still names the same merge, else
-`changed: true` with `asked` (the code read), `changed_because`
-(`selection`: the queue moved; `request_ended`: a request made with it
-ended without landing) and the current proposal in its place, cut through
-`number` when it is given and still offered. 404 `pr_not_found` for a
-`number` that is no pull request of the repository, `proposal_not_found`
-for an unknown code. The answer is a JSON document:
+`merget_queue_get {repo, view: "proposal"}` answers what one `land`
+merges: the offer from its first pull request, in merge order, under a
+code. With `number`, everything through that pull request, rounded up to
+the end of the batch it is in (a pull request of another queue is read in
+its own); with `exact: true` as well, cut inside that batch instead (when
+it is not the batch's last, else `exact` changes nothing); without
+`number`, the whole offer, of the trunk's queue or of `branch`'s. With
+`code`, that code's proposal again: `changed: false` while the code still
+names the same merge, else `changed: true` with `asked` (the code read),
+`changed_because` (`selection`: the queue moved; `request_ended`: a
+request made with it ended without landing) and the current proposal in
+its place, cut through `number` when it is given and still offered. 404
+`pr_not_found` for a `number` that is no pull request of the repository,
+`proposal_not_found` for an unknown code. The answer is a JSON document:
 
 | Field | Meaning |
 |-------|---------|
@@ -120,7 +121,7 @@ for an unknown code. The answer is a JSON document:
 | `route`, `merge_method` | `push` (one push lands it) or `merge_api` (GitHub's merge API, one pull request at a time); the merge method it lands with, null when unknown |
 | `authorization` | with `merge_requested`: the standing request, `{id, by, surface, state}` |
 | `blocked_by` | with `waiting_for_review` or `needs_intervention`: what needs a person, as the queue's attention list writes it |
-| `links` | `merge`: the dashboard's link to this proposal, null unless it can be merged now; `queue`: the queue's page |
+| `links` | `merge`: the dashboard's link to this proposal, null unless a land can be requested now; `queue`: the queue's page |
 
 ### Proposal states
 
@@ -130,11 +131,34 @@ for an unknown code. The answer is a JSON document:
 | `merge_after_ci` | some members land once a batch's CI passes (`lands_after_ci`), by the same request | what lands now and what after CI; ask |
 | `smaller_batch` | an `exact` cut inside a batch: Merget cuts that batch again to the members asked for and tests it before they land | that the cut is tested again first; ask |
 | `ci_running_not_required` | a batch's CI is still running and Merget does not wait for it (`not_encouraged`) | that merging now is allowed and Merget suggests waiting for the CI; ask |
-| `merge_requested` | a request already covers it (`authorization`) | who asked; follow it in `view: "events"` |
+| `merge_requested` | a request already covers it (`authorization`) | who asked; follow it by the code it was made with, or in the plan's `land_authorization` whose `id` is `authorization.id` ([following a request](#following-a-request)) |
 | `waiting_for_review` | not offered: changes were requested, or a commit awaits approval (`blocked_by`) | what review it waits for |
 | `needs_intervention` | not offered: something needs a person first (`blocked_by`: conflicts, findings, a failing check, a red target branch, …) | what, and how it is fixed |
 | `waiting` | not offered now, for the reason in `waiting` | why; there is nothing to land |
 | `final` | the pull request is merged or closed | that it is |
+
+### Following a request
+
+A `land` with a code answers at once ("requested"); its members land as
+their batches do. Follow it by its code,
+`merget_queue_get {repo, view: "proposal", code}`, read again after a
+while, never in a tight loop:
+
+- `state` `merge_requested` with `changed: false`: the request stands
+  (`authorization`).
+- `state` `final`: it has landed; tell the user it merged.
+- `changed: true` with `changed_because: "request_ended"`: it ended
+  without landing all it asked for — cancelled by a person, or ended by
+  Merget (a red batch, a pause, or what [voids a request](#land)). The
+  plan's `land_authorization` whose `id` is the request's says why
+  (`void_reason`) and what merged first (`landed`, `remaining`). The
+  proposal in its place is a new one: never land it without a new yes.
+
+`view: "events"` with `number` lists that pull request's own events,
+`merged` among them. The request's events, `land_cancelled`
+(`detail.authorization_id`, `reason`, `by`) and `land_declined`
+(`detail.reason`, `members`), name no pull request, so they never show
+under `number`: read `view: "events"` without it.
 
 ## `land`
 
@@ -200,7 +224,7 @@ Refusals, all 409 unless noted:
 | `batch_not_green`, `batch_not_current`, `batch_partly_landed` | the batch is not one a request may take now | read the plan again |
 | `land_already_requested` | another request stands already (with a code, one not made with it) | show it (`land_authorization`); `cancel_land` only if the user asks |
 | `proposal_changed` (`why`, `proposal`) | with a code: the merge it names is no longer the offer's (`why: "selection"`), or a request made with it ended without landing (`why: "request_ended"`, `previous`: `{authorization_id, state, void_reason}`); `proposal` is the current one, under its own code (`code` null when nothing is offered) | explain the new proposal and ask again — never land its code without a new yes |
-| `exclusive_not_current` | with a code: Merget is checking the repository's GitHub rules again | wait a minute, then send the same code again: the user's yes still covers it |
+| `exclusive_not_current` | with a code: Merget is checking the repository's GitHub rules again | wait a minute, then send the same code again (the user's yes still covers it), at most twice; still refused, tell the user Merget is re-checking the repository's GitHub rules, and stop |
 | `proposal_not_found` (404) | no proposal of this repository has that code | read `view: "proposal"` again |
 | `invalid_body` (400) | a code with `override` or `kind: "lane"`, or with a `branch` other than its queue's | send the code alone |
 | `sequence_changed` | the offer moved; `offer` is the current one, `[{number, head_sha}]` | show the new offer and ask again — never resend on your own |

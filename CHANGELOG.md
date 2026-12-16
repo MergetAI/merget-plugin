@@ -45,8 +45,15 @@ with `authorization_id`); a server without them refuses the view.
   how many pull requests, each batch's CI (`finished`, `outcome`, and
   `not_encouraged`: merging now is allowed, Merget suggests waiting) and
   what lands now and what after CI; get an explicit yes; `land` with
-  `proposal`, the code; report requested, then merged from
-  `view: "events"`. 409 `proposal_changed` carries the new proposal, which
+  `proposal`, the code; report requested, then follow the request by its
+  code (`view: "proposal"`, `code`): `merge_requested` while it stands,
+  `final` once it merged, `changed_because: "request_ended"` when it ended
+  first, and why from the plan's `land_authorization` (the request's own
+  `land_cancelled` and `land_declined` events carry no pull request
+  number, so `view: "events"` with `number` never shows them). The
+  dashboard's "Merge what's ready" button is `skip_blocked`, which merges
+  nothing: "merge what's ready" reads the proposal without `number`.
+  409 `proposal_changed` carries the new proposal, which
   needs a new yes; the same code sent again answers as it did the first
   time (`repeat: true`); `cancel_land {authorization_id}` takes back that
   request only. Rule 3 says a yes to merge covers one code. The skill's
@@ -69,6 +76,11 @@ with `authorization_id`); a server without them refuses the view.
 - **`cancel_land` by request.** `authorization_id`, or the code a request
   was made with, names the request to take back; a late cancel of one that
   already ended answers `cancelled: false` and touches nothing newer.
+- **`branch`.** The tools reference gives `branch`, which the server
+  already takes, on `merget_queue_get` (a branch queue's plan, events,
+  batches or whole-offer proposal) and `merget_queue_action` (`land`,
+  `cancel_land`, `skip_blocked`). `exclusive_not_current` is retried at
+  most twice, a minute apart.
 
 ## 0.10.0 — 2026-12-10
 

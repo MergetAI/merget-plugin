@@ -122,8 +122,9 @@ Answer: `{items, next_cursor, totals}`; each item has `full_name`, `mode`, `open
 |----------|------|---------|
 | `repo` | `owner/name` | **required** |
 | `view` | `plan` \| `relationships` \| `events` \| `merged` \| `batches` \| `amendments` \| `proposal` | default `plan` |
+| `branch` | string | the queue's landing branch; omit it for the trunk. `plan`, `relationships`, `events`, `merged`, `batches`, `proposal`: that queue's (a `proposal` without `branch` reads a `number`'s own queue, and a `code` always its own). Another branch is 404 `queue_not_found`, with `queues`, the repository's live queues |
 | `number` | integer | `events`: one pull request's; `relationships`: put this pull request first (not with `group`); `amendments`: the pull request, **required**; `proposal`: everything through this pull request (the whole offer without it), and with `code` the pull request the code was asked for |
-| `exact` | boolean | `proposal` with `number`: cut inside the pull request's batch instead of rounding up to the batch's end |
+| `exact` | boolean | `proposal` with `number`: cut inside the pull request's batch instead of rounding up to the batch's end; nothing changes when it is the batch's last |
 | `code` | string (6–8) | `proposal`: read this code's proposal again; case, dashes and spaces do not matter |
 | `generation` | uuid | the plan generation a page is pinned to |
 | `limit` | 1–500 (50) | at most 100 for `plan`, `events`, `merged` and `amendments`; 500 for the nodes of `relationships`; 50 for `batches` (20 when omitted) |
@@ -198,6 +199,7 @@ Refusals: 400 `invalid_argument` before anything is read (`with` without `number
 | `tree_sha` | 40-hex sha | `land` with `batch_id`: the batch's `tree_sha`, as `merget_queue_get` shows it |
 | `override` | boolean | `land`: merge anyway over failing CI — irreversible |
 | `kind` | `sequence` \| `lane` | `land` / `cancel_land`: the passing lane's request instead of the sequence's; not with `proposal`, and `cancel_land` by `authorization_id` or `proposal` takes the request's own |
+| `branch` | string | the queue `land`, `cancel_land` and `skip_blocked` are about; omit it for the trunk. A `land` with `proposal` lands in the code's own queue (another `branch` is 400 `invalid_body`), and `cancel_land` by `authorization_id` or `proposal` takes the request's own. `hold`, `retry` and `release` act on the pull request's own queue, and `branch` only checks it (404 `entry_not_found` when it disagrees). A branch no queue lands into is 404 `queue_not_found`, with `queues` |
 | `base_commit` | 40-hex sha | `amend`: the full sha the patch is against — the batch commit or a member's commit, as the batch's prompt names it; `resolve`: the commit the hand-off names to resolve on (`handoff.resolve.base_commit`) |
 | `patch` | string (≤ 1 MiB) | `amend`: the unified diff, as `git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ <base_commit>` writes it after `git add -A` (the batch prompt's line); text only, sent exactly as written; `resolve`: the same diff line against the hand-off's `base_commit`, with no conflict marker left in a file the hand-off lists |
 | `amendment_id` | uuid | `withdraw_amendment`: the fix or resolution to take back |
