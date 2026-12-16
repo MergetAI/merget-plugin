@@ -32,6 +32,44 @@ names or values only:
 The version header became `Merget-Api-Version` at the same time;
 `Sema-Api-Version` comes beside it until a later Merget release drops it.
 
+## 0.11.0 — 2026-12-16
+
+Merging through merge proposals. **Release this with or after the Merget
+release that carries merge proposals** (`merget_queue_get` view
+`proposal`, `merget_queue_action` `land` with `proposal` and `cancel_land`
+with `authorization_id`); a server without them refuses the view.
+
+- **Merging.** `merget-operate` gains a Merging section for "merge #N"
+  and "merge everything that's ready": read
+  `merget_queue_get {repo, view: "proposal", number}`; explain the order,
+  how many pull requests, each batch's CI (`finished`, `outcome`, and
+  `not_encouraged`: merging now is allowed, Merget suggests waiting) and
+  what lands now and what after CI; get an explicit yes; `land` with
+  `proposal`, the code; report requested, then merged from
+  `view: "events"`. 409 `proposal_changed` carries the new proposal, which
+  needs a new yes; the same code sent again answers as it did the first
+  time (`repeat: true`); `cancel_land {authorization_id}` takes back that
+  request only. Rule 3 says a yes to merge covers one code. The skill's
+  description names merging a pull request.
+- **The proposal view.** `merget-operate`'s queue reference gains "Merge
+  proposals": the document's fields, its states (`ready`,
+  `merge_after_ci`, `smaller_batch`, `ci_running_not_required`,
+  `merge_requested`, `waiting_for_review`, `needs_intervention`, `waiting`,
+  `final`) and the refusals of a `land` with a code (`proposal_changed`,
+  `exclusive_not_current`, `proposal_not_found`, `invalid_body`). Its
+  tools reference gives `merget_queue_get`'s `exact` and `code`, and
+  `merget_queue_action`'s `proposal` (`land`, `cancel_land`) and
+  `authorization_id` (`cancel_land`).
+- **The `next` tier.** The plan's `landing.tier` `next`, a member of a
+  batch still in CI behind the green batch (or of the plan's batch while
+  it tests), was missing: an offer sent as `count` and `members` now takes
+  the `batch`, `next` and `sequence` items, as the server counts them, so
+  it no longer stops short of the offer and draws `sequence_changed`. The
+  land answer's `scope`, `kind` and `lands_next` are named.
+- **`cancel_land` by request.** `authorization_id`, or the code a request
+  was made with, names the request to take back; a late cancel of one that
+  already ended answers `cancelled: false` and touches nothing newer.
+
 ## 0.10.0 — 2026-12-10
 
 Queue is the only mode. **Release this with or after the Merget release

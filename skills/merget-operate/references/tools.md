@@ -121,8 +121,10 @@ Answer: `{items, next_cursor, totals}`; each item has `full_name`, `mode`, `open
 | Argument | Type | Meaning |
 |----------|------|---------|
 | `repo` | `owner/name` | **required** |
-| `view` | `plan` \| `relationships` \| `events` \| `merged` \| `batches` \| `amendments` | default `plan` |
-| `number` | integer | `events`: one pull request's; `relationships`: put this pull request first (not with `group`); `amendments`: the pull request, **required** |
+| `view` | `plan` \| `relationships` \| `events` \| `merged` \| `batches` \| `amendments` \| `proposal` | default `plan` |
+| `number` | integer | `events`: one pull request's; `relationships`: put this pull request first (not with `group`); `amendments`: the pull request, **required**; `proposal`: everything through this pull request (the whole offer without it), and with `code` the pull request the code was asked for |
+| `exact` | boolean | `proposal` with `number`: cut inside the pull request's batch instead of rounding up to the batch's end |
+| `code` | string (6–8) | `proposal`: read this code's proposal again; case, dashes and spaces do not matter |
 | `generation` | uuid | the plan generation a page is pinned to |
 | `limit` | 1–500 (50) | at most 100 for `plan`, `events`, `merged` and `amendments`; 500 for the nodes of `relationships`; 50 for `batches` (20 when omitted) |
 | `cursor` | string | the next page (the nodes, for `relationships`) |
@@ -135,6 +137,8 @@ Answer: `{items, next_cursor, totals}`; each item has `full_name`, `mode`, `open
 The plan view → [queue.md](queue.md). A newer plan answers 409 `stale_generation`: start again from the first page. Its items' `handoff.resolve` is the offer to resolve a pull request's conflicts for merge time, and its `resolutions` the resolutions submitted to Merget that stand → [queue.md](queue.md#when-conflicts-need-the-user).
 
 The `batches` view answers `{items, partitions, next_cursor}`: the root batches newest first, settled and live, back to the first the repository composed (`state` and `failed` choose them), and every batch a bisection made under them to isolate a failure's cause (`partitions`, oldest first), each a row as the plan's `batches[]`. 400 `invalid_state` lists the states allowed.
+
+The `proposal` view answers the merge proposal as JSON: what one `land` merges, in order, under a code, with each batch's CI (`finished`, `outcome`) and what lands now and what after CI; when `not_encouraged` is true, tell the user CI is still running and Merget suggests waiting. 404 `pr_not_found` for a `number` that is no pull request of the repository, `proposal_not_found` for an unknown `code`. Every field and state → [queue.md](queue.md#merge-proposals).
 
 The `amendments` view answers `{items, next_cursor}`: what was submitted to Merget for pull request `number` — the fixes for its failed batches and its resolutions for merge time — in every state, newest first, whatever the pull request's state (in the queue, landed, closed or never queued); `items` is `[]` when nothing was, a number Merget never saw included. Each item is served as the plan's `resolutions` and a batch row's `amendments` serve one: `id`, `number`, `base_commit`, `head_sha`, `paths`, `by`, `via` (`person` or `agent`), `reason`, `status`, `refusal`, `batch_id` and `batch` (null for a resolution), `run_id`, `settled_commit`, `superseded_by`, `created_at`, …, with `kind: "resolution"` and `conflict_paths` on a resolution; `status` reads as [queue.md](queue.md) gives it for a fix and for a resolution. No item carries `relation` or its diff: `merget_batch` serves a fix's with its batch, and Merget's comment on the pull request shows a resolution's. Without `number` the view is refused 400 `invalid_argument`; a cursor serves only the repository and pull request it came from (400 `invalid_cursor`).
 
@@ -186,12 +190,14 @@ Refusals: 400 `invalid_argument` before anything is read (`with` without `number
 | `reason` | string (≤ 500) | the note kept on a `hold`; `dismiss`: why the finding is wrong (required); `amend`: one sentence on what the fix changes (required); `resolve`: one sentence on how the conflicts were resolved (required) |
 | `fingerprint` | decimal string | `dismiss`, `undismiss`: the finding's `fingerprint`, as `merget_pr_findings` prints it |
 | `batch_id` | uuid; `amend` also `b-xxxxxxxx` | `land`: the batch (or lane) to land; `amend`: the failed batch the fix is for |
-| `count` | integer ≥ 1 | `land`: how many pull requests of the offer |
-| `members` | `[{number, head_sha}]` | `land`: the first `count` entries of the offer, in merge order |
+| `proposal` | string (6–8) | `land`: the code `merget_queue_get` view `proposal` showed and the user said yes to; Merget fills `count`, `members` and the batch from it ([queue.md](queue.md#land)). `cancel_land`: take back the request made with it |
+| `authorization_id` | uuid | `cancel_land`: the request to take back, the `land` answer's `authorization_id`; a late cancel of one that already ended does nothing |
+| `count` | integer ≥ 1 | `land` without `proposal`: how many pull requests of the offer |
+| `members` | `[{number, head_sha}]` | `land` without `proposal`: the first `count` entries of the offer, in merge order |
 | `commit_sha` | 40-hex sha | `land` with `batch_id`: the batch's `commit_sha`, as `merget_queue_get` shows it; **required** with `override` and with `kind: "lane"` (and for "Land it now", [queue.md](queue.md#land)) — a land without it is refused `invalid_body` |
 | `tree_sha` | 40-hex sha | `land` with `batch_id`: the batch's `tree_sha`, as `merget_queue_get` shows it |
 | `override` | boolean | `land`: merge anyway over failing CI — irreversible |
-| `kind` | `sequence` \| `lane` | `land` / `cancel_land`: the passing lane's request instead of the sequence's |
+| `kind` | `sequence` \| `lane` | `land` / `cancel_land`: the passing lane's request instead of the sequence's; not with `proposal`, and `cancel_land` by `authorization_id` or `proposal` takes the request's own |
 | `base_commit` | 40-hex sha | `amend`: the full sha the patch is against — the batch commit or a member's commit, as the batch's prompt names it; `resolve`: the commit the hand-off names to resolve on (`handoff.resolve.base_commit`) |
 | `patch` | string (≤ 1 MiB) | `amend`: the unified diff, as `git diff --cached --no-color --no-ext-diff --no-textconv --no-renames --src-prefix=a/ --dst-prefix=b/ <base_commit>` writes it after `git add -A` (the batch prompt's line); text only, sent exactly as written; `resolve`: the same diff line against the hand-off's `base_commit`, with no conflict marker left in a file the hand-off lists |
 | `amendment_id` | uuid | `withdraw_amendment`: the fix or resolution to take back |
