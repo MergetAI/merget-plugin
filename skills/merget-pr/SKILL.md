@@ -1,6 +1,6 @@
 ---
 name: merget-pr
-description: Reads and interprets Merget's analysis of a GitHub pull request (findings, verdict, brief, queue position, enforcement state, credits) through the `merget` MCP server. Use when the user mentions Merget, a Merget check, a Merget finding or comment on a PR, a merge queue verdict, "would block", blocking or advisory findings, broken references, interference between branches, Layer 1 / Layer 2 findings, provenance (precise / syntactic), shadowed or suppressed findings, review findings, textual conflicts (with the target or with a pull request ahead in the queue), a merge brief, queue rank or position, queue enforcement, or asks whether a pull request is safe to merge, why a PR is blocked or held, what Merget found on a PR, what to fix before merging, or what will break when a PR lands, or what a PR cost in Merget credits; also use before reviewing, fixing, rebasing or merging a pull request in a repository where Merget is installed.
+description: Reads and interprets Merget's analysis of a GitHub pull request (findings, verdict, brief, queue position, enforcement state) through the `merget` MCP server. Use when the user mentions Merget, a Merget check, a Merget finding or comment on a PR, a merge queue verdict, "would block", blocking or advisory findings, broken references, interference between branches, Layer 1 / Layer 2 findings, provenance (precise / syntactic), shadowed or suppressed findings, review findings, textual conflicts (with the target or with a pull request ahead in the queue), a merge brief, queue rank or position, queue enforcement, or asks whether a pull request is safe to merge, why a PR is blocked or held, what Merget found on a PR, what to fix before merging, or what will break when a PR lands, or what a PR cost; also use before reviewing, fixing, rebasing or merging a pull request in a repository where Merget is installed.
 license: Apache-2.0
 compatibility: "Needs Merget's MCP server (merget, https://sema.merget.ai/mcp) connected and signed in."
 ---
@@ -25,7 +25,7 @@ Through the `merget` MCP server. The tools carry the names Merget's MCP server g
 |------|-----------|---------|
 | `merget_pr_findings` | `repo` (`owner/name`), `number`, `run?` (uuid), `include_report?` | the findings document (below), markdown for you plus `structuredContent` |
 | `merget_pr_runs` | `repo`, `number` | the PR's runs, newest first (id, status, head/base sha, counts) |
-| `merget_pr_receipt` | `repo`, `number` | what the PR cost in Merget credits: every run Merget made for it, in order, with kind, cause, outcome and credits; the totals and the periods they fall in; `mode`, live billing or a preview that charges nothing |
+| `merget_pr_receipt` | `repo`, `number` | earlier credit plans only (Free, Team, Enterprise): what the PR cost in Merget credits — every run Merget made for it, in order, with kind, cause, outcome and credits; the totals and the periods they fall in; `mode`, live billing or a preview that charges nothing. On the Merget plan it answers the error `not_available` |
 | `merget_run_findings` | `repo`, `run` | the findings document of one run; `run.stale` says whether it is still the latest |
 | `merget_queue_status` | `repo`, `number?` | the repository's queue plan, or one PR's queue block |
 
@@ -48,7 +48,7 @@ These five tools are read-only, as are the graph tools of the `merget-graph` ski
 
 Re-read after the user pushes: fingerprints are stable across runs and rebases of the same problem, so `findings[].fingerprint` lets you say which findings are new, which persisted and which went away.
 
-When the user asks what a pull request cost, call `merget_pr_receipt`. Its unit is credits, the unit Merget bills in: never put a model or currency figure to it, and never convert it to or from tokens (a run's token usage, where Merget serves it, measures work, not cost). A run Merget failed or abandoned is listed free, and in `mode: shadow` (a preview) nothing is charged.
+When the user asks what a pull request cost: on the Merget plan, Merget charges $20 per engineer each month whatever the pull requests, and no pull request costs anything of its own. `merget_pr_receipt` there answers the error `not_available` (Merget no longer reports per-pull-request credits): say so, never estimate a figure, and use `merget_pr_runs` for the runs Merget made for it. On an earlier credit plan (Free, Team, Enterprise; Merget serves those receipts while such organizations remain), call `merget_pr_receipt`. Its unit is credits, the unit that plan bills in: never put a model or currency figure to it, and never convert it to or from tokens (a run's token usage, where Merget serves it, measures work, not cost). A run Merget failed or abandoned is listed free, and in `mode: shadow` (a preview) nothing is charged.
 
 ## Vocabulary
 

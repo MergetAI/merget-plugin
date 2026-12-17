@@ -65,10 +65,20 @@ SKILL.md, "Naming an organization"). `role` is the role an agent acts with there
 whoever its user is, since an agent never acts as an owner. `permissions` is
 what this token may do in that organization: its scopes within the owner's
 cap, empty when agents are off there. `billing_hold`, on an organization
-whose setup the agent may read, is null, or, while the organization has
-used its monthly credits, `{reason, plan, period, since, settings_path}`:
-Merget starts no work there, and the top-level `next_step` says
-`credits_exhausted`. States and actions:
+whose setup the agent may read, is null, or, while Merget starts no work
+there:
+
+- on the Merget plan, `{reason: "subscription_inactive", plan: "seat",
+  settings_path}`: the organization has no active subscription (its 14-day
+  free trial has not started, the trial or subscription ended, or an
+  invoice is unpaid). No repository can be turned on until an owner starts
+  the trial or subscribes, and the top-level `next_step` says
+  `subscription_inactive`;
+- on an earlier credit plan (Free, Team, Enterprise), once the
+  organization has used its monthly credits, `{reason, plan, period, since,
+  settings_path}`, and the top-level `next_step` says `credits_exhausted`.
+
+States and actions:
 [setup-states.md](setup-states.md).
 
 No tool connects GitHub. For `install_github_app` and `link_github`,
@@ -189,9 +199,19 @@ Before turning a repository on, tell the human what the mode lets Merget do
 (in queue and autonomous it may push fixes to pull request branches, and
 creates and deletes temporary `merget/queue/` branches for CI), have them
 confirm, and send that mode with `enabled: true`. A refusal such as 409
-`permission_missing` or `repository_limit` changes nothing: a repository
-whose enable is refused stays off. A `timeout` may still have turned it on:
-read `merget_repos_list` before trying again.
+`permission_missing` or `repository_limit`, or 402 `subscription_inactive`,
+changes nothing: a repository whose enable is refused stays off. A
+`timeout` may still have turned it on: read `merget_repos_list` before
+trying again.
+
+In an organization on the Merget plan with no active subscription, turning
+a repository on answers 402 `subscription_inactive` with `org`, `plan`
+(`seat`), `settings_path`, `action: "enable_repository"` and a `message`
+saying what an owner does: start the 14-day free trial, or subscribe once
+it was used, in Merget. That is the human's (SKILL.md, step 4); no tool
+starts it. Turning a repository off is never refused for it, and
+repositories turned on before the organization lost its subscription stay
+on, with Merget starting no work on them until it is active again.
 
 Every change to a repository's settings prepares its queued pull requests
 again and voids a standing land request; sending the values already stored
