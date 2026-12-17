@@ -63,7 +63,8 @@ with `authorization_id`); a server without them refuses the view.
   `merge_after_ci`, `smaller_batch`, `ci_running_not_required`,
   `merge_requested`, `waiting_for_review`, `needs_intervention`, `waiting`,
   `final`) and the refusals of a `land` with a code (`proposal_changed`,
-  `exclusive_not_current`, `proposal_not_found`, `invalid_body`). Its
+  `exclusive_not_current`, `landing_not_proven`, `proposal_not_found`,
+  `invalid_body`). Its
   tools reference gives `merget_queue_get`'s `exact` and `code`, and
   `merget_queue_action`'s `proposal` (`land`, `cancel_land`) and
   `authorization_id` (`cancel_land`).
