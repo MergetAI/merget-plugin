@@ -116,7 +116,7 @@ Needs maintain or admin on the repository in GitHub (live). Answers the reposito
 | `limit` | 1–100 (50) | |
 | `cursor` | string | |
 
-Answer: `{items, next_cursor, totals}`; each item has `full_name`, `mode`, `open_pr_count`, `next_pr`, `queue_readiness`, `current_activity`, `attention_count`, `paused`, `freshness`, `batch_summary` (what its batches in flight are doing) and `billing_hold` (while Merget starts no work in the organization: no active subscription on the Merget plan, or its monthly credits used on a credit plan, [queue.md](queue.md#reading-the-plan-first)).
+Answer: `{items, next_cursor, totals}`; each item has `full_name`, `mode`, `open_pr_count`, `next_pr`, `queue_readiness`, `current_activity`, `attention_count`, `paused`, `freshness`, `batch_summary` (what its batches in flight are doing) and `billing_hold` (while Merget starts no work in the organization: on the Merget plan without an active subscription, grace period or exemption, or its monthly credits used on a credit plan, [queue.md](queue.md#reading-the-plan-first)).
 
 ## `merget_queue_get` — `merget:queue.read`
 
@@ -267,13 +267,13 @@ Answer: `{org: {display_name, agent_access, agent_scopes, plan, credit_cap, bill
 
 | `billing.subscription` field | Meaning |
 |------------------------------|---------|
-| `state` | `trialing` (the free trial, until `trial_ends_at`), `active`, `past_due` (a payment failed and Stripe is retrying it; Merget keeps working), `grace` (no subscription yet; Merget keeps working until `grace_until`), `inactive` (no subscription: the free trial was never started, or the trial or the subscription ended; Merget starts no work and turns no repository on), `exempt` (Merget does not bill this organization) |
+| `state` | `trialing` (the free trial, until `trial_ends_at`), `active`, `past_due` (a payment failed: Stripe retries the payment; Merget keeps working), `grace` (no subscription yet; Merget keeps working until `grace_until`), `inactive` (no subscription: the free trial was never started, or the trial or the subscription ended; Merget starts no work and turns no repository on), `exempt` (Merget does not bill this organization) |
 | `trial_available` | whether a subscription started now begins with the free trial (`trial_days`, 14); false once the trial was used, while a subscription exists, and for an exempt organization. While it is false, never promise the trial: turning a repository on in an `inactive` organization asks an owner to subscribe |
 | `trial_ends_at`, `grace_until`, `ends_at`, `period_end` | when the trial ends, when the grace ends, when a cancelled subscription ends, and the next invoice; null when none |
 | `seats`, `seats_billed` | the members Merget bills for (at least one; null before Merget has counted them), and the number Stripe bills now |
 | `per_seat_cents`, `monthly_cents` | the price of one seat (2000) and what Stripe will charge each month: quote `monthly_cents` as given, never recompute it |
 
-`status` reads `capped` while the state is `inactive`, else `ok`; `paused_reason` is `subscription_inactive` or null; under `mode` `shadow` Merget holds no work for billing. When a payment fails, the state reads `past_due`: Stripe retries the payment, and Merget keeps working. If every retry fails, Stripe cancels the subscription and Merget turns off for the organization (`inactive`). Starting the trial, subscribing, changing the card (Manage billing) and cancelling are an owner's, under Settings › Billing.
+`status` reads `capped` while the state is `inactive`, else `ok`; `paused_reason` is `subscription_inactive` or null; under `mode` `shadow` Merget holds no work for billing. When a payment fails, the state reads `past_due`: Stripe retries the payment; Merget keeps working. If every retry fails, Stripe cancels the subscription and Merget turns off for the organization (`inactive`). Starting the trial, subscribing, changing the card (Manage billing) and cancelling are an owner's, under Settings › Billing.
 
 On a credit plan, `plan` is `free`, `team` or `enterprise`, and `billing` this period's standing in credits, `{status, mode, period, used, included, cap, paused_reason}`: `status` `ok`, `warning` or `capped`; `mode` `live`, or `shadow`, a preview that charges nothing; `paused_reason` (`credit_cap`, `allowance_exhausted`) while work is paused for credits. There billing's only unit is credits.
 

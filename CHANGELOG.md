@@ -45,7 +45,7 @@ move to the plan on 2027-02-01.** An organization on a credit plan
 answers, marked as the credit plans', until Merget retires them.
 
 - **The free trial comes with the first repository.** In an organization
-  on the Merget plan with no active subscription, grace period or
+  on the Merget plan without an active subscription, grace period or
   exemption (`billing_hold` `{reason: "subscription_inactive", plan:
   "seat", settings_path}` on its `merget_status` row), turning a
   repository on answers 402 `subscription_inactive` with `action:
@@ -72,9 +72,9 @@ answers, marked as the credit plans', until Merget retires them.
   tell the human what an owner does (start the trial while it is
   available, or else subscribe), give them the page, and wait. Landings
   continue, and turning a repository off is never refused.
-- **A failed payment.** `past_due`: Stripe retries the payment and Merget
-  keeps working; if every retry fails, Stripe cancels the subscription and
-  Merget turns off for the organization (`inactive`).
+- **A failed payment.** `past_due`: Stripe retries the payment; Merget
+  keeps working. Then, if every retry fails, Stripe cancels the
+  subscription and Merget turns off for the organization (`inactive`).
 - **No agent touches a subscription.** No tool starts, changes or cancels
   one, and the agent never opens a payment page; the subscription joins
   the owner's steps in `merget-operate`'s Human-only list.
