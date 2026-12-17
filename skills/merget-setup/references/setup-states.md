@@ -42,15 +42,18 @@ order:
 | `reauthorize` | this agent was approved for one organization the user no longer belongs to | the human authorizes this agent again, choosing an organization they belong to |
 | `enable_agents` | an organization does not let agents in (`agent_access: false`) | the human (an owner) allows agents at `url`, Settings › Agents |
 | `allow_agent_permissions` | the organization's owner does not let agents read it (`merget:org.read` outside `agent_scopes`) | an owner allows it at `url` |
-| a setup `action` above, with `org` | the first organization whose setup is not `ready` | as above |
-| `subscription_inactive`, with `org` | an organization on the Merget plan has no active subscription (`billing_hold` on its row, `reason` `subscription_inactive`): its 14-day free trial has not started, the trial or subscription ended, or an invoice is unpaid, so Merget starts no work there and turns no repository on | the human (`human: true`): an owner starts the free trial, subscribes once it was used, or pays the open invoice, in Merget at `url` — on the Repositories page, where turning a repository on offers the trial, or under Settings › Billing. Never an agent: no tool starts or changes a subscription |
+| a setup `action` above, with `org` | the first organization whose setup is not `ready`; where that organization has no active subscription on the Merget plan, `subscription_inactive` (next row) comes in place of `enable_repository` | as above |
+| `subscription_inactive`, with `org` | an organization on the Merget plan has no active subscription (`billing_hold` on its row, `reason` `subscription_inactive`): its 14-day free trial has not started, the trial or subscription ended, or an invoice is unpaid, so Merget starts no work there and turns no repository on. Merget ranks it before `enable_repository`, so an agent is handed the trial before an enable the server would refuse | the human (`human: true`): an owner starts the free trial, subscribes once it was used, or pays the open invoice, in Merget at `url` — on the Repositories page, where turning a repository on offers the trial, or under Settings › Billing. Never an agent: no tool starts or changes a subscription |
 | `credits_exhausted`, with `org` | an organization still on an earlier credit plan (Free, Team, Enterprise) whose setup is `ready` has used its monthly Merget credits (`billing_hold` on its row), so Merget starts no work there | the human: an owner raises the spending cap or changes the plan at `url`, Settings › Billing; otherwise nothing starts until the allowance renews |
 | `none` | every organization whose setup was read is ready | nothing |
 
 On the Merget plan, an organization with no active subscription cannot
-turn a repository on yet: whichever of `enable_repository` and
-`subscription_inactive` Merget names first, an owner's free trial comes
-before the enable (SKILL.md, step 4).
+turn a repository on yet, so the top-level `next_step` names
+`subscription_inactive` before `enable_repository`: an owner's free trial
+comes before the enable (SKILL.md, step 4). The organization's own
+`setup.next_step` may still read `enable_repository` at
+`no_enabled_repos`; while its row carries that `billing_hold`, the trial
+comes first all the same.
 
 A step about one organization carries `org`, its slug, and `org_name`, its
 display name (null: name it by the slug). Name the organization to the

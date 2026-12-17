@@ -243,7 +243,7 @@ Answer: `{run, full_name, pr_number, findings, block_reason, …}` — status, o
 
 | `report` | What it is |
 |----------|------------|
-| `rollups` | runs, outcomes and cost over the window, per repository |
+| `rollups` | runs and outcomes over the window, per repository, and on an earlier credit plan their cost in credits (`credits`); an organization on the Merget plan gets no credit figure |
 | `queue` | where queued work waits |
 | `outcomes` | what Merget caught before it landed |
 | `flow` | throughput, time to merge, sizes |
@@ -267,7 +267,7 @@ Answer: `{org: {display_name, agent_access, agent_scopes, plan, credit_cap, bill
 
 | `billing.subscription` field | Meaning |
 |------------------------------|---------|
-| `state` | `trialing` (the free trial, until `trial_ends_at`), `active`, `past_due` (a payment failed and Stripe is retrying; Merget keeps working), `grace` (no subscription yet; Merget keeps working until `grace_until`), `inactive` (no subscription, or one with an unpaid invoice: Merget starts no work and turns no repository on), `exempt` (Merget does not bill this organization) |
+| `state` | `trialing` (the free trial, until `trial_ends_at`), `active`, `past_due` (a payment failed and Stripe is retrying; Merget keeps working), `grace` (no subscription yet; Merget keeps working until `grace_until`), `inactive` (no subscription, or one Stripe marks unpaid or paused: Merget starts no work and turns no repository on), `exempt` (Merget does not bill this organization) |
 | `trial_available` | whether a subscription started now begins with the free trial (`trial_days`, 14); false once the trial was used |
 | `trial_ends_at`, `grace_until`, `ends_at`, `period_end` | when the trial ends, when the grace ends, when a cancelled subscription ends, and the next invoice; null when none |
 | `seats`, `seats_billed` | the members Merget bills for (at least one; null before Merget has counted them), and the number Stripe bills now |
@@ -277,7 +277,7 @@ Answer: `{org: {display_name, agent_access, agent_scopes, plan, credit_cap, bill
 
 On an earlier credit plan, `plan` is `free`, `team` or `enterprise`, and `billing` this period's standing in credits, `{status, mode, period, used, included, cap, paused_reason}`: `status` `ok`, `warning` or `capped`; `mode` `live`, or `shadow`, a preview that charges nothing; `paused_reason` (`credit_cap`, `allowance_exhausted`) while work is paused for credits. There billing's only unit is credits.
 
-`billing` never serves a model or token figure. `members` is `{org, seats, members: [{user, username, display_name, role, added_at}]}`, each member's own role in the organization; its `seats` is the organization's member limit, not what it is billed for. `members_error` (the account service's refusal, `{code, message}`; `agent_relay_unavailable` or `agent_relay_refused` when Merget could not ask it for this agent) replaces it when that service could not answer, and the settings still come back. Nothing here is changed by a tool: the name, the plan, the subscription and an earlier plan's spending cap (Settings › Billing), and the members are an owner's, in the dashboard, and the agent switch and cap are the user's.
+`billing` never serves a model or token figure. `members` is `{org, seats, members: [{user, username, display_name, role, added_at}]}`, each member's own role in the organization; its `seats` is the organization's member limit, not what it is billed for (an owner writes to support@merget.ai to raise it). `members_error` (the account service's refusal, `{code, message}`; `agent_relay_unavailable` or `agent_relay_refused` when Merget could not ask it for this agent) replaces it when that service could not answer, and the settings still come back. Nothing here is changed by a tool: the name, the plan, the subscription and an earlier plan's spending cap (Settings › Billing), and the members are an owner's, in the dashboard, and the agent switch and cap are the user's.
 
 ## `merget_installation_sync` — `merget:repos.write`
 

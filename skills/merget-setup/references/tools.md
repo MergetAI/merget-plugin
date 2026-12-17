@@ -73,7 +73,7 @@ there:
   free trial has not started, the trial or subscription ended, or an
   invoice is unpaid). No repository can be turned on until an owner starts
   the trial or subscribes, and the top-level `next_step` says
-  `subscription_inactive`;
+  `subscription_inactive`, ranked before `enable_repository`;
 - on an earlier credit plan (Free, Team, Enterprise), once the
   organization has used its monthly credits, `{reason, plan, period, since,
   settings_path}`, and the top-level `next_step` says `credits_exhausted`.

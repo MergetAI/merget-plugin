@@ -59,7 +59,8 @@ credit answers, marked as the earlier plans', until Merget retires them.
   if the owner did not.
 - **`subscription_inactive`.** Both skills name the 402 (`org`, `plan`,
   `settings_path`, `action`) on an enable, `retry` and `skip_blocked`, and
-  the `merget_status` next step of that name (`human: true`): stop, tell
+  the `merget_status` next step of that name (`human: true`), which Merget
+  ranks before `enable_repository`: stop, tell
   the human what an owner does (start the trial, subscribe once it was
   used, or pay an open invoice under Manage billing), give them the page,
   and wait. Landings continue, and turning a repository off is never
@@ -78,8 +79,9 @@ credit answers, marked as the earlier plans', until Merget retires them.
   for Free, Team and Enterprise organizations only; on the Merget plan it
   answers `not_available`, and `merget-pr` says the plan charges per
   engineer, never per pull request, and reads `merget_pr_runs` instead.
-  `merget_run_get`'s `receipt`, `credits_exhausted`, `repository_limit`
-  and the spending cap are marked as the earlier plans'. The
+  `merget_run_get`'s `receipt`, `merget_analytics` `rollups`' credits,
+  `credits_exhausted`, `repository_limit` and the spending cap are marked
+  as the earlier plans'. The
   `merget:findings.read` row no longer mentions credits, and
   `resolution_scope: all_findings` says it makes Merget do more work.
 - **README.** `merget-pr` no longer lists credits; the setup section says
