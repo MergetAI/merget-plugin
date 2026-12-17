@@ -75,7 +75,7 @@ within a budget ([tools.md](tools.md)).
 | `release` | `number` | queue, autonomous | `{released: true, number, replanning}` | 409 `not_held_by_user` (a hold Merget took — the author answers it with a push — or none); 404 `entry_not_found` |
 | `skip_blocked` | | queue, autonomous | `{held, landable, left_alone, left_alone_detail, replanning}`; empty `held` with `replanning: false`: nothing needed moving | 409 `skip_not_applicable`, `no_plan`, `nothing_ready`; 402 `credits_exhausted` |
 | `land` | `proposal`, or as below | queue, autonomous | `{requested, scope, kind, authorization_id, members, lands_now, lands_next, lands_later, recut, batch_id, job_id}`; with `proposal` also `proposal: {code}`, `surface` and `repeat` | below |
-| `cancel_land` | `authorization_id`, `proposal` or `kind` | any | `{cancelled: true, in_flight, authorization_id}`; the request is voided as cancelled by the user. `cancelled: false` with its `state` for a named request that already ended | 404 `land_not_requested` (none active, or no such request), `proposal_not_found` ([below](#cancel_land)) |
+| `cancel_land` | `authorization_id`, `proposal` or `kind` | any | `{cancelled: true, in_flight, authorization_id}`, by code also `proposal` and `repeat`; the request is voided as cancelled by the user. `cancelled: false` with its `state` for a named request that already ended | 404 `land_not_requested` (none active, or no such request), `proposal_not_found` ([below](#cancel_land)) |
 | `dismiss` | `number`, `fingerprint`, `reason` (required) | any | `{dismissed: true, fingerprint, by, reason, changed, rerun: {requested, job_id}}`; `changed: false` when the same dismissal already stood | 400 `invalid_fingerprint`, `invalid_reason`; 404 `pr_not_found`, `finding_not_found` (no run of the pull request recorded that fingerprint; a conflict is never dismissed); 403 `reserved_actor` |
 | `undismiss` | `number`, `fingerprint` | any | `{undismissed, fingerprint, rerun}`; `undismissed: false` when it was not dismissed | 400 `invalid_fingerprint`; 404 `pr_not_found`; 403 `reserved_actor` |
 | `amend` | `batch_id`, `base_commit`, `patch`, `reason`, `number?` | queue, autonomous | `{submitted: true, amendment, job_id}`; `{submitted: false, already: true, amendment}` for the same patch against the same commit while it stands | below |
@@ -110,7 +110,7 @@ its place, cut through `number` when it is given and still offered. 404
 | `code` | six characters (digits and capitals without `I`, `L`, `O`, `U`), what `land` takes as `proposal`; null when nothing is offered for the pull request. A code is never reused, and it is no permission: every `land` checks the user and the queue again |
 | `state` | [below](#proposal-states); `waiting` gives the reason with `state` `waiting`: `paused`, `behind_request` (another request stands and does not cover it), `lane` (in the passing lane, which proposals leave out), `not_offered`, `not_queued`, `queue_retired` |
 | `pr_number`, `exact`, `queue`, `target_branch` | what was asked; the queue (`{id, kind, branch}`, `kind` `trunk`, `branch` or `nested`) and the branch it merges into |
-| `count`, `members[]` | how many, and which in merge order: `{number, title, head_sha, certified_tree, tier, batch_id, stack_parent, shared_with}`, `tier` as the plan's `landing.tier` (`batch`, `next`, `sequence`), `shared_with` the other open pull requests at the same head |
+| `count`, `members[]` | how many, and which in merge order: `{number, title, head_sha, certified_tree, tier, batch_id, stack_parent, shared_with}`, `tier` as the plan's `landing.tier` (`batch`, `next`, `sequence`), `shared_with` the other open pull requests at the same head. Read by `code` while its request stands (`merge_requested`) or after it landed (`final`), the members are the request's: `tier`, `batch_id` and `stack_parent` are null and `shared_with` is empty, and so are `batches`, `lands_now`, `lands_after_batch` and `lands_after_ci`; `ci` is null |
 | `lands_now` | the members the request merges at once |
 | `lands_after_batch` | green, merged once the batch ahead of them has merged (GitHub's merge API merges one batch at a time) |
 | `lands_after_ci` | merged once a batch's CI passes, by the same request with no second yes; a red batch ends the request |
@@ -160,6 +160,36 @@ while, never in a tight loop:
 (`detail.reason`, `members`), name no pull request, so they never show
 under `number`: read `view: "events"` without it.
 
+### Where Merget points you
+
+Three reads point at a proposal. Each is only a pointer: read the proposal
+itself (`view: "proposal"`) before you explain it or ask for a yes, and
+land the code that read shows.
+
+- `merget_queue_status {repo}` has `proposal` in its `structuredContent`;
+  its text does not print it. It is the queue's whole offer in brief,
+  `{code, count, state, numbers}`: the code, how many pull requests one
+  Merge lands and which, in merge order, and the state
+  ([above](#proposal-states)). It is absent while nothing is offered, and
+  a read with `branch` has that queue's. It comes from the queue's last
+  snapshot of the offer, which the next pass rewrites, so its code may no
+  longer be the live one.
+- The same tool's `## Actions` list ends each line that waits for a
+  person's Merge with ` — merge: view proposal number N`, N the last pull
+  request that Merge lands (` — merge: view proposal` alone when the line
+  names none). On the trunk's list, a branch queue's line under
+  `### In queue` also ends with ` branch` and that branch: read the
+  proposal with that `number` and that `branch`. A paused queue lists no
+  such line. The passing lane's line has one too, but read through it the
+  proposal says `waiting` `lane`: the lane lands with `kind: "lane"`
+  ([below](#land)).
+- `merget_pr_findings`'s `next_steps` (the `merget-pr` skill) adds, right
+  after its `waits for:` line, when a green batch carrying the pull
+  request waits for a person's Merge: "Read merget_queue_get view proposal
+  number N, explain it, and land its code once the user says yes.", N
+  that pull request. It is not given while the queue is paused, nor for
+  the passing lane's batch.
+
 ## `land`
 
 Confirm with the user first, every time, naming each pull request with its
@@ -177,7 +207,11 @@ plus `proposal: {code}`, `surface` (`mcp` from this tool) and
 `repeat: false`. The same code sent again while its request stands or
 after it landed writes nothing and answers the first answer again, with
 `repeat: true` and `authorization_state`; a different `count` or `members`
-beside it is 409 `proposal_changed`.
+beside it is 409 `proposal_changed`. A repeat that comes before the first
+answer was kept is built from the request instead: `requested`, `scope`,
+`kind`, `authorization_id`, `batch_id`, `members`, `proposal` and
+`surface`, with no `lands_now`, `lands_next` or `lands_later`. Report from
+`members` then.
 
 **Queue mode: "Merge N pull requests".** Send `count` and `members`: the
 first `count` entries of the offer, in merge order, each `{number, head_sha}`.
@@ -239,7 +273,7 @@ who asked. A push already under way still lands its current batch
 colleague, may be waiting on that landing.
 
 - `authorization_id`, the `land` answer's (or `land_authorization.id` in the plan): that request only, in its own queue, whatever `kind` and `branch` say. One that already ended answers 200 `{cancelled: false, authorization_id, state, void_reason, standing_authorization_id}` and touches nothing, so a late cancel never takes back a newer request; `standing_authorization_id` names the one standing now, if any. An id no request of the repository has is 404 `land_not_requested`.
-- `proposal`, the code a request was made with: that request, as by its id. Cancelling by the same code again answers as the first time, with `repeat: true`; 404 `proposal_not_found` for an unknown code, `land_not_requested` when no request was made with it.
+- `proposal`, the code a request was made with: that request, as by its id, and the answer adds `proposal: {code}` and `repeat: false`. When that cancel took back a request that stood, cancelling by the same code again answers as the first time, with `repeat: true`. When the request had already ended, the answer is `cancelled: false` as above, with `proposal` and `repeat: false`, and a second cancel answers the same again. 404 `proposal_not_found` for an unknown code, `land_not_requested` when no request was made with it.
 - Neither: whatever request stands, `kind: "lane"` for the passing lane's; 404 `land_not_requested` when none does.
 
 ## `dismiss` and `undismiss`

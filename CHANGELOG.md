@@ -81,6 +81,25 @@ with `authorization_id`); a server without them refuses the view.
   batches or whole-offer proposal) and `merget_queue_action` (`land`,
   `cancel_land`, `skip_blocked`). `exclusive_not_current` is retried at
   most twice, a minute apart.
+- **Where Merget points.** `merget-operate` lists the three pointers to a
+  proposal: `merget_queue_status`'s `proposal` brief
+  (`{code, count, state, numbers}`, in `structuredContent` only), its
+  `## Actions` lines ending ` — merge: view proposal number N` (and
+  ` branch` with the branch on a branch queue's line), and the findings
+  document's next step, which is not given while the queue is paused or
+  for the passing lane. Each leads to step 1.
+- **Matching the server.** Step 2 explains CI from the top-level `ci`
+  and reads each batch's checks from `structuredContent`: the text, cut
+  at about 12,000 characters, loses `batches` first. Step 5 reports from
+  `members` when a repeat has no `lands_*`. "The merge queue" and step 8
+  name `cancel_land`'s `proposal`. A code is passed exactly as shown (the
+  schema takes 6 to 8 characters). `kind: "sequence"` may go with
+  `proposal`; only `lane` is refused. Read by code under a standing
+  request, the members have no `tier`, `batch_id` or `stack_parent`, and
+  `batches` and `lands_*` are empty and `ci` null. A second cancel by code
+  answers `repeat: true` only when the first took back a request that
+  stood; otherwise it answers `cancelled: false` with `repeat: false`
+  again.
 
 ## 0.10.0 — 2026-12-10
 
