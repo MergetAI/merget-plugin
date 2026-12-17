@@ -43,8 +43,9 @@ the agent and connecting GitHub (an owner's step) stay yours, in the browser.
 On the Merget plan ($20 per engineer each month), an organization's first
 repository turns on with its 14-day free trial: an owner starts the trial
 in Merget when turning that repository on, or under Settings › Billing (a
-card is required, $0 today). Until then the agent hands that step to you.
-An agent never starts, changes or cancels a subscription.
+card is required, $0 today). An organization that has used its trial
+subscribes there instead. Until then the agent hands that step to you. An
+agent never starts, changes or cancels a subscription.
 
 ## Install
 

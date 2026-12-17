@@ -116,7 +116,7 @@ dashboard's Docs.
 
 ## `merget_pr_receipt` / `…/pulls/:number/receipt`
 
-For an organization on an earlier credit plan (Free, Team, Enterprise)
+For an organization on a credit plan (Free, Team, Enterprise)
 only, while such organizations remain: what a pull request cost in Merget
 credits (`merget:findings.read`, read-only; `repo` and `number`): every run
 Merget made for it, in order, each with its kind, cause, outcome and

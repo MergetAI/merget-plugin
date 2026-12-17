@@ -69,12 +69,14 @@ whose setup the agent may read, is null, or, while Merget starts no work
 there:
 
 - on the Merget plan, `{reason: "subscription_inactive", plan: "seat",
-  settings_path}`: the organization has no active subscription (its 14-day
-  free trial has not started, the trial or subscription ended, or an
-  invoice is unpaid). No repository can be turned on until an owner starts
-  the trial or subscribes, and the top-level `next_step` says
+  settings_path}`: the organization has no active subscription, grace
+  period or exemption (its 14-day free trial has not started, or the trial
+  or the subscription ended). No repository can be turned on until an owner
+  starts the trial or, once it was used, subscribes (`merget_org_get`'s
+  `billing.subscription.trial_available` says which; SKILL.md, "On the
+  Merget plan"), and the top-level `next_step` says
   `subscription_inactive`, ranked before `enable_repository`;
-- on an earlier credit plan (Free, Team, Enterprise), once the
+- on a credit plan (Free, Team, Enterprise), once the
   organization has used its monthly credits, `{reason, plan, period, since,
   settings_path}`, and the top-level `next_step` says `credits_exhausted`.
 
@@ -204,12 +206,13 @@ changes nothing: a repository whose enable is refused stays off. A
 `timeout` may still have turned it on: read `merget_repos_list` before
 trying again.
 
-In an organization on the Merget plan with no active subscription, turning
-a repository on answers 402 `subscription_inactive` with `org`, `plan`
-(`seat`), `settings_path`, `action: "enable_repository"` and a `message`
-saying what an owner does: start the 14-day free trial, or subscribe once
-it was used, in Merget. That is the human's (SKILL.md, step 4); no tool
-starts it. Turning a repository off is never refused for it, and
+In an organization on the Merget plan with no active subscription, grace
+period or exemption, turning a repository on answers 402
+`subscription_inactive` with `org`, `plan` (`seat`), `settings_path`,
+`action: "enable_repository"` and a `message` saying what an owner does in
+Merget: start the 14-day free trial while it is available, or subscribe
+once it was used. Tell the human what `message` says. That is the human's
+(SKILL.md, step 4); no tool starts it. Turning a repository off is never refused for it, and
 repositories turned on before the organization lost its subscription stay
 on, with Merget starting no work on them until it is active again.
 
