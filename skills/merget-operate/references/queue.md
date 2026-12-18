@@ -108,7 +108,7 @@ its place, cut through `number` when it is given and still offered. 404
 | Field | Meaning |
 |-------|---------|
 | `code` | six characters (digits and capitals without `I`, `L`, `O`, `U`), what `land` takes as `proposal`; null when nothing is offered for the pull request. A code is never reused, and it is no permission: every `land` checks the user and the queue again |
-| `state` | [below](#proposal-states); `waiting` gives the reason with `state` `waiting`: `paused`, `behind_request` (another request stands and does not cover it), `lane` (in the passing lane, which proposals leave out), `not_offered`, `not_queued`, `queue_retired` |
+| `state` | [below](#proposal-states); `waiting` gives the reason with `state` `waiting`: `paused`, `behind_request` (another request stands and does not cover it), `lane` (in a passing lane that does not lead the queue, which proposals leave out; a green lane that leads it is offered like a batch), `not_offered`, `not_queued`, `queue_retired` |
 | `pr_number`, `exact`, `queue`, `target_branch` | what was asked; the queue (`{id, kind, branch}`, `kind` `trunk`, `branch` or `nested`) and the branch it merges into |
 | `count`, `members[]` | how many, and which in merge order: `{number, title, head_sha, certified_tree, tier, batch_id, stack_parent, shared_with}`, `tier` as the plan's `landing.tier` (`batch`, `next`, `sequence`), `shared_with` the other open pull requests at the same head. Read by `code` while its request stands (`merge_requested`) or after it landed (`final`), the members are the request's: `tier`, `batch_id` and `stack_parent` are null and `shared_with` is empty, and so are `batches`, `lands_now`, `lands_after_batch` and `lands_after_ci`; `ci` is null |
 | `lands_now` | the members the request merges at once |
@@ -121,6 +121,7 @@ its place, cut through `number` when it is given and still offered. 404
 | `route`, `merge_method` | `push` (one push lands it) or `merge_api` (GitHub's merge API, one pull request at a time); the merge method it lands with, null when unknown |
 | `authorization` | with `merge_requested`: the standing request, `{id, by, surface, state}` |
 | `blocked_by` | with `waiting_for_review` or `needs_intervention`: what needs a person, as the queue's attention list writes it |
+| `changes_to_review` | in merge order, each member Merget itself changed (the conflicts it resolved, the repairs it made): `{number, run_id, tree, conflicts, repairs, warning, unavailable}`, `warning` set when the resolution may omit an author's work, `unavailable` when no complete preview exists. The state is unchanged, but a person reviews these changes in the dashboard before the merge: give the user `links.merge` and land nothing. A `land` of such a selection is refused (`proposal_required`) |
 | `links` | `merge`: the dashboard's link to this proposal, null unless a land can be requested now; `queue`: the queue's page |
 
 ### Proposal states
@@ -180,15 +181,16 @@ land the code that read shows.
   names none). On the trunk's list, a branch queue's line under
   `### In queue` also ends with ` branch` and that branch: read the
   proposal with that `number` and that `branch`. A paused queue lists no
-  such line. The passing lane's line has one too, but read through it the
-  proposal says `waiting` `lane`: the lane lands with `kind: "lane"`
-  ([below](#land)).
+  such line. The passing lane's line has one too: while that green lane
+  leads the queue, the proposal offers it like any batch; otherwise read
+  through it the proposal says `waiting` `lane`, and the lane lands with
+  `kind: "lane"` ([below](#land)).
 - `merget_pr_findings`'s `next_steps` (the `merget-pr` skill) adds, right
   after its `waits for:` line, when a green batch carrying the pull
   request waits for a person's Merge: "Read merget_queue_get view proposal
   number N, explain it, and land its code once the user says yes.", N
   that pull request. It is not given while the queue is paused, nor for
-  the passing lane's batch.
+  a passing lane that does not lead the queue.
 
 ## `land`
 
@@ -262,6 +264,8 @@ Refusals, all 409 unless noted:
 | `landing_not_proven` (`checks`, `batch_id`) | where the repository's landing contract is on: a batch the code would land carries a breakage, checks that fail on the batch and pass on the trunk | name those `checks` to the user; send the same code again with `over_breakage: true` only on a second, explicit yes to merging over them |
 | `proposal_not_applicable` (`mode`) | the repository is not in Queue mode (`mode` names its mode); Merget proposes merges in Queue mode only, so the proposal view refuses too | tell the user Merget offers no merge there and the pull request is merged on GitHub; never retry |
 | `proposal_not_found` (404) | no proposal of this repository has that code | read `view: "proposal"` again |
+| `proposal_required`, `proposal_unavailable`, `proposal_omission` | a member carries Merget's own changes (`changes_to_review`) that a person has not confirmed: `land` with a code never confirms them. `proposal_unavailable`: the preview is incomplete; `proposal_omission`: the resolution may omit an author's work | give the user the proposal's `links.merge` to review them in the dashboard; never retry or confirm them yourself |
+| `proposal_changed` with no `why` and no `proposal` | Merget's changes to a member changed since they were read | read `view: "proposal"` again |
 | `invalid_body` (400) | a code with `override` or `kind: "lane"`, or with a `branch` other than its queue's | send the code alone |
 | `sequence_changed` | the offer moved; `offer` is the current one, `[{number, head_sha}]` | show the new offer and ask again — never resend on your own |
 | `override_unavailable` | merge anyway cannot be made now; `why` says why (paused, no red batch, the App cannot push past the target's rules) | relay `why` |

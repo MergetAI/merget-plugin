@@ -89,7 +89,7 @@ with `authorization_id`); a server without them refuses the view.
   `## Actions` lines ending ` — merge: view proposal number N` (and
   ` branch` with the branch on a branch queue's line), and the findings
   document's next step, which is not given while the queue is paused or
-  for the passing lane. Each leads to step 1.
+  for a passing lane that does not lead the queue. Each leads to step 1.
 - **Matching the server.** Step 2 explains CI from the top-level `ci`
   and reads each batch's checks from `structuredContent`: the text, cut
   at about 12,000 characters, loses `batches` first. Step 5 reports from
@@ -102,6 +102,17 @@ with `authorization_id`); a server without them refuses the view.
   answers `repeat: true` only when the first took back a request that
   stood; otherwise it answers `cancelled: false` with `repeat: false`
   again.
+- **Merget's own changes.** A proposal lists `changes_to_review`: each
+  member Merget itself changed (conflicts it resolved, repairs it made).
+  A person reviews those in the dashboard before the merge, so the agent
+  gives the user `links.merge` and lands nothing; a `land` by code is
+  refused `proposal_required`, `proposal_unavailable` or
+  `proposal_omission`, or `proposal_changed` with no `why` when those
+  changes moved. The agent never confirms them for the user.
+- **A leading lane.** A green passing lane that leads the queue is
+  offered like any batch: its members get the findings document's next
+  step and the proposal reads it ready. Only a lane that does not lead
+  reads `waiting` `lane`.
 
 ## 0.10.0 — 2026-12-10
 
