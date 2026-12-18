@@ -162,4 +162,4 @@ from its lines.
 | 404 | `repo_not_found` | unknown repository, no installation, or another organization's repository |
 | 404 | `pr_not_found`, `run_not_found` | the number/id is unknown for that repository |
 | 429 | `rate_limited` | 120 requests/min per principal; honour `Retry-After` |
-| — | `not_available` | `merget_pr_receipt` for an organization on the Merget plan, which reports no per-pull-request cost |
+| 404 | `not_available` | `merget_pr_receipt` for an organization on the Merget plan, which reports no per-pull-request cost (the receipt route answers 404 `not_found` there) |

@@ -60,7 +60,10 @@ answers, marked as the credit plans', until Merget retires them.
   month, charged automatically until they cancel. The agent never
   promises a trial it has not read, says what a refusal's `message`
   says, and tells a human who is not an owner to ask one, in the
-  dashboard's words. Before it hands over the setup page it says which of
+  dashboard's words. A refused enable is worded for a member, since an
+  agent acts as one (`Ask an owner of <Org> to start the free trial to
+  enable repositories.`): the agent passes it on to a member and tells
+  an owner what it asks of them. Before it hands over the setup page it says which of
   the two turning the repository on needs. Once the hold is gone it reads
   `merget_repos_list`, turns the repository on itself only if the owner
   did not, and says so when the owner turned it on in another mode than

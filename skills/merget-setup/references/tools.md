@@ -209,9 +209,13 @@ trying again.
 In an organization on the Merget plan without an active subscription, grace
 period or exemption, turning a repository on answers 402
 `subscription_inactive` with `org`, `plan` (`seat`), `settings_path`,
-`action: "enable_repository"` and a `message` saying what an owner does in
-Merget: start the 14-day free trial while it is available, or subscribe
-once it was used. Tell the human what `message` says. That is the human's
+`action: "enable_repository"` and a `message` worded for a member, as an
+agent always acts as one: it asks an owner to start the free trial while
+it is available (`Ask an owner of <Org> to start the free trial to enable
+repositories.`), or to subscribe once it was used (`Ask an owner of <Org>
+to subscribe to Merget to enable repositories.`). Tell the human what
+`message` says, and an owner what it asks of them (SKILL.md, "On the
+Merget plan"). That is the human's
 (SKILL.md, step 4); no tool starts it. Turning a repository off is never
 refused for it, and repositories turned on before the organization lost
 its subscription stay on, with Merget starting no work on them until it is
