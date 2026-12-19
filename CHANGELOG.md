@@ -32,6 +32,77 @@ names or values only:
 The version header became `Merget-Api-Version` at the same time;
 `Sema-Api-Version` comes beside it until a later Merget release drops it.
 
+## 0.10.0 — 2026-12-17
+
+The Merget plan: $20 per engineer each month, after a 14-day free trial
+that an owner starts when turning the first repository on. **Needs the
+Merget release that adds the plan to the MCP server (402
+`subscription_inactive`, `merget_status`'s `subscription_inactive` step,
+`merget_org_get`'s `billing.subscription`, `merget_pr_receipt`'s
+`not_available`); release this after it is live, and before organizations
+move to the plan on 2027-02-01.** An organization on a credit plan
+(Free, Team, Enterprise) reads as before: the skills keep its credit
+answers, marked as the credit plans', until Merget retires them.
+
+- **The free trial comes with the first repository.** In an organization
+  on the Merget plan without an active subscription, grace period or
+  exemption (`billing_hold` `{reason: "subscription_inactive", plan:
+  "seat", settings_path}` on its `merget_status` row), turning a
+  repository on answers 402 `subscription_inactive` with `action:
+  "enable_repository"` and changes nothing. `merget-setup` agrees on the
+  repository and its mode, then hands the human the owner's step, which
+  depends on `merget_org_get`'s `billing.subscription.trial_available`
+  (a new section, "On the Merget plan"): while it is true, start the
+  14-day free trial in Merget, on the Repositories page (turning the
+  repository on offers it) or under Settings › Billing, with a card, $0
+  today, then $20 per engineer each month until they cancel; once the
+  trial was used, subscribe there instead, at $20 per engineer each
+  month, charged automatically until they cancel. The agent never
+  promises a trial it has not read, says what a refusal's `message`
+  says, and tells a human who is not an owner to ask one, in the
+  dashboard's words. A refused enable is worded for a member, since an
+  agent acts as one (`Ask an owner of <Org> to start the free trial to
+  enable repositories.`): the agent passes it on to a member and tells
+  an owner what it asks of them. Before it hands over the setup page it says which of
+  the two turning the repository on needs. Once the hold is gone it reads
+  `merget_repos_list`, turns the repository on itself only if the owner
+  did not, and says so when the owner turned it on in another mode than
+  the one agreed, offering to set the agreed one.
+- **`subscription_inactive`.** Both skills name the 402 (`org`, `plan`,
+  `message`, `settings_path`, `action`) on an enable, `retry` and
+  `skip_blocked`, and the `merget_status` next step of that name
+  (`human: true`), which Merget ranks before `enable_repository`: stop,
+  tell the human what an owner does (start the trial while it is
+  available, or else subscribe), give them the page, and wait. Landings
+  continue, and turning a repository off is never refused.
+- **A failed payment.** `past_due`: Stripe retries the payment; Merget
+  keeps working. Then, if every retry fails, Stripe cancels the
+  subscription and Merget turns off for the organization (`inactive`).
+- **No agent touches a subscription.** No tool starts, changes or cancels
+  one, and the agent never opens a payment page; the subscription joins
+  the owner's steps in `merget-operate`'s Human-only list.
+- **`merget_org_get`'s `billing.subscription`.** For `plan: "seat"`:
+  `state` (`trialing`, `active`, `past_due`, `grace`, `inactive`,
+  `exempt`), `trial_available`, `trial_days`, `trial_ends_at`,
+  `grace_until`, `ends_at`, `period_end`, `seats`, `seats_billed`,
+  `per_seat_cents` and `monthly_cents`, which the agent quotes as given.
+  `trial_available` is false once the trial was used, while a
+  subscription exists, and for an exempt organization. The members list's
+  `seats` is the organization's member limit, not a billed seat.
+- **Receipts are the credit plans'.** `merget_pr_receipt` is documented
+  for Free, Team and Enterprise organizations only; on the Merget plan it
+  answers `not_available`, and `merget-pr` says the plan charges per
+  engineer, never per pull request, and reads `merget_pr_runs` instead.
+  `merget_run_get`'s `receipt`, `merget_analytics` `rollups`' credits,
+  `credits_exhausted`, `repository_limit` and the spending cap are marked
+  as the credit plans'. The `merget:findings.read` row says what a pull
+  request costs in credits on a credit plan, and `resolution_scope:
+  all_findings` says it makes Merget do more work. The `merget-operate`
+  and `merget-pr` descriptions keep "credits" beside "billing".
+- **README.** `merget-pr` no longer lists credits; the setup section says
+  how the trial starts, and that an organization that used it
+  subscribes.
+
 ## 0.9.1 — 2026-11-27
 
 The mode a repository turns on in, with a yes. **Release this before the
