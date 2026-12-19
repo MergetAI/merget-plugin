@@ -32,6 +32,88 @@ names or values only:
 The version header became `Merget-Api-Version` at the same time;
 `Sema-Api-Version` comes beside it until a later Merget release drops it.
 
+## 0.11.0 — 2026-12-16
+
+Merging through merge proposals. **Release this with or after the Merget
+release that carries merge proposals** (`merget_queue_get` view
+`proposal`, `merget_queue_action` `land` with `proposal` and `cancel_land`
+with `authorization_id`); a server without them refuses the view.
+
+- **Merging.** `merget-operate` gains a Merging section for "merge #N"
+  and "merge everything that's ready": read
+  `merget_queue_get {repo, view: "proposal", number}`; explain the order,
+  how many pull requests, each batch's CI (`finished`, `outcome`, and
+  `not_encouraged`: merging now is allowed, Merget suggests waiting) and
+  what lands now and what after CI; get an explicit yes; `land` with
+  `proposal`, the code; report requested, then follow the request by its
+  code (`view: "proposal"`, `code`): `merge_requested` while it stands,
+  `final` once it merged, `changed_because: "request_ended"` when it ended
+  first, and why from the plan's `land_authorization` (the request's own
+  `land_cancelled` and `land_declined` events carry no pull request
+  number, so `view: "events"` with `number` never shows them). The
+  dashboard's "Merge what's ready" button is `skip_blocked`, which merges
+  nothing: "merge what's ready" reads the proposal without `number`.
+  409 `proposal_changed` carries the new proposal, which
+  needs a new yes; the same code sent again answers as it did the first
+  time (`repeat: true`); `cancel_land {authorization_id}` takes back that
+  request only. Rule 3 says a yes to merge covers one code. The skill's
+  description names merging a pull request.
+- **The proposal view.** `merget-operate`'s queue reference gains "Merge
+  proposals": the document's fields, its states (`ready`,
+  `merge_after_ci`, `smaller_batch`, `ci_running_not_required`,
+  `merge_requested`, `waiting_for_review`, `needs_intervention`, `waiting`,
+  `final`) and the refusals of a `land` with a code (`proposal_changed`,
+  `exclusive_not_current`, `landing_not_proven`, `proposal_not_applicable`,
+  `proposal_not_found`,
+  `invalid_body`). Its
+  tools reference gives `merget_queue_get`'s `exact` and `code`, and
+  `merget_queue_action`'s `proposal` (`land`, `cancel_land`) and
+  `authorization_id` (`cancel_land`).
+- **The `next` tier.** The plan's `landing.tier` `next`, a member of a
+  batch still in CI behind the green batch (or of the plan's batch while
+  it tests), was missing: an offer sent as `count` and `members` now takes
+  the `batch`, `next` and `sequence` items, as the server counts them, so
+  it no longer stops short of the offer and draws `sequence_changed`. The
+  land answer's `scope`, `kind` and `lands_next` are named.
+- **`cancel_land` by request.** `authorization_id`, or the code a request
+  was made with, names the request to take back; a late cancel of one that
+  already ended answers `cancelled: false` and touches nothing newer.
+- **`branch`.** The tools reference gives `branch`, which the server
+  already takes, on `merget_queue_get` (a branch queue's plan, events,
+  batches or whole-offer proposal) and `merget_queue_action` (`land`,
+  `cancel_land`, `skip_blocked`). `exclusive_not_current` is retried at
+  most twice, a minute apart.
+- **Where Merget points.** `merget-operate` lists the three pointers to a
+  proposal: `merget_queue_status`'s `proposal` brief
+  (`{code, count, state, numbers}`, in `structuredContent` only), its
+  `## Actions` lines ending ` — merge: view proposal number N` (and
+  ` branch` with the branch on a branch queue's line), and the findings
+  document's next step, which is not given while the queue is paused or
+  for a passing lane that does not lead the queue. Each leads to step 1.
+- **Matching the server.** Step 2 explains CI from the top-level `ci`
+  and reads each batch's checks from `structuredContent`: the text, cut
+  at about 12,000 characters, loses `batches` first. Step 5 reports from
+  `members` when a repeat has no `lands_*`. "The merge queue" and step 8
+  name `cancel_land`'s `proposal`. A code is passed exactly as shown (the
+  schema takes 6 to 8 characters). `kind: "sequence"` may go with
+  `proposal`; only `lane` is refused. Read by code under a standing
+  request, the members have no `tier`, `batch_id` or `stack_parent`, and
+  `batches` and `lands_*` are empty and `ci` null. A second cancel by code
+  answers `repeat: true` only when the first took back a request that
+  stood; otherwise it answers `cancelled: false` with `repeat: false`
+  again.
+- **Merget's own changes.** A proposal lists `changes_to_review`: each
+  member Merget itself changed (conflicts it resolved, repairs it made).
+  A person reviews those in the dashboard before the merge, so the agent
+  gives the user `links.merge` and lands nothing; a `land` by code is
+  refused `proposal_required`, `proposal_unavailable` or
+  `proposal_omission`, or `proposal_changed` with no `why` when those
+  changes moved. The agent never confirms them for the user.
+- **A leading lane.** A green passing lane that leads the queue is
+  offered like any batch: its members get the findings document's next
+  step and the proposal reads it ready. Only a lane that does not lead
+  reads `waiting` `lane`.
+
 ## 0.10.0 — 2026-12-10
 
 Queue is the only mode. **Release this with or after the Merget release
