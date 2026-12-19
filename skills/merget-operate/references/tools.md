@@ -84,15 +84,15 @@ Answer: `{items, next_cursor, policy_schema}`; each item `{id, full_name, defaul
 |----------|------|---------|
 | `repo` | `owner/name` | **required** |
 
-Answer: `{repo, policy, policy_schema, readiness}`. `policy` is the customer view; `policy_schema` → [policy.md](policy.md); `readiness` (each mode's `{ready, needs, recommended}`, the App's permissions, the target branch's protection, the merge methods GitHub allows, `github_read`) → the `merget-setup` skill's tools reference.
+Answer: `{repo, policy, policy_schema, readiness}`. `policy` is the customer view; `policy_schema` → [policy.md](policy.md); `readiness` (`modes.queue`'s `{ready, needs, recommended}`, the App's permissions, the target branch's protection, the merge methods GitHub allows, `github_read`) → the `merget-setup` skill's tools reference.
 
 ## `merget_repo_update` — `merget:repos.write`
 
 | Argument | Type | Meaning |
 |----------|------|---------|
 | `repo` | `owner/name` | **required** |
-| `enabled` | boolean | Merget on or off for the repository; `true` without `mode` turns it on in the mode it stores (`merget_repos_list`'s `mode`, usually `queue` for one never turned on): say what that mode lets Merget do, get the user's yes and send `mode` with it (the `merget-setup` skill, step 4) |
-| `mode` | `advisory` \| `queue` \| `autonomous` | queue and autonomous need the App's Contents: write (409 `permission_missing`, whether the call names the mode or the repository stores it) |
+| `enabled` | boolean | Merget on or off for the repository; `true` on a repository that is off always turns it on in Queue mode, with or without `mode`: say what Queue mode does and lets Merget write, and get the user's yes first (the `merget-setup` skill, "Queue mode"). Needs the App's Contents: write (409 `permission_missing`) |
+| `mode` | `queue` | optional: Queue is the only mode. It changes nothing on a repository in Queue mode and moves one still stored in a retired mode to Queue mode (Contents: write, as above; the user's yes first). `advisory` and `autonomous` are refused 400 `mode_retired`, any other value 400 `invalid_mode` |
 | `target_branch` | string \| null | the branch Merget queues into; null = the default branch |
 | `queue_label` | string (1–100) | the repository's queue label |
 | `resolution_scope` | `blocking` \| `all_findings` | shortcut for `policy.resolution_scope`; not together with `policy` |
@@ -105,7 +105,7 @@ Needs maintain or admin on the repository in GitHub (live). Answers the reposito
 | Argument | Type | Meaning |
 |----------|------|---------|
 | `org` | slug | |
-| `mode` | `advisory` \| `queue` \| `autonomous` | |
+| `mode` | `advisory` \| `queue` \| `autonomous` | the mode a repository stores; every repository runs in Queue mode, and the retired two match only one not yet moved |
 | `q` | string | part of the repository name |
 | `attention` | boolean | only queues with entries that need attention |
 | `in_progress` | boolean | only queues merging right now |
@@ -186,9 +186,9 @@ Refusals: 400 `invalid_argument` before anything is read (`with` without `number
 | `reason` | string (≤ 500) | the note kept on a `hold`; `dismiss`: why the finding is wrong (required); `amend`: one sentence on what the fix changes (required); `resolve`: one sentence on how the conflicts were resolved (required) |
 | `fingerprint` | decimal string | `dismiss`, `undismiss`: the finding's `fingerprint`, as `merget_pr_findings` prints it |
 | `batch_id` | uuid; `amend` also `b-xxxxxxxx` | `land`: the batch (or lane) to land; `amend`: the failed batch the fix is for |
-| `count` | integer ≥ 1 | `land` in queue mode: how many pull requests of the offer |
-| `members` | `[{number, head_sha}]` | `land` in queue mode: the first `count` entries of the offer, in merge order |
-| `commit_sha` | 40-hex sha | `land` with `batch_id`: the batch's `commit_sha`, as `merget_queue_get` shows it; **required** in autonomous mode ("Land it now"), with `override` and with `kind: "lane"` — a land without it is refused `invalid_body` |
+| `count` | integer ≥ 1 | `land`: how many pull requests of the offer |
+| `members` | `[{number, head_sha}]` | `land`: the first `count` entries of the offer, in merge order |
+| `commit_sha` | 40-hex sha | `land` with `batch_id`: the batch's `commit_sha`, as `merget_queue_get` shows it; **required** with `override` and with `kind: "lane"` (and for "Land it now", [queue.md](queue.md#land)) — a land without it is refused `invalid_body` |
 | `tree_sha` | 40-hex sha | `land` with `batch_id`: the batch's `tree_sha`, as `merget_queue_get` shows it |
 | `override` | boolean | `land`: merge anyway over failing CI — irreversible |
 | `kind` | `sequence` \| `lane` | `land` / `cancel_land`: the passing lane's request instead of the sequence's |

@@ -135,13 +135,11 @@ Answer: `{items, next_cursor, policy_schema}`. Each item is a repository:
 `target_branch` (null = the default branch), `queue_label`, `agent_access`
 (`off` | `findings` | `findings_and_graph`), `policy` (the customer view),
 `paused_at`, `paused_by`, `pause_reason`, `viewer_permission`.
-`mode` is the mode the repository stores, `advisory` | `queue` |
-`autonomous`: the one it runs in while `enabled` is true, and the one
-`merget_repo_update` turns it on in when `enabled: true` comes without
-`mode`. A repository never turned on usually stores `queue` (`advisory`, on
-a Merget release from before Queue was the starting mode); one that was on
-before keeps its own. Offer the human the mode this field shows, never one
-you assume (SKILL.md, step 4).
+`mode` is the mode the repository stores: `queue`, the only mode Merget
+runs a repository in, which turning it on always stores. `advisory` or
+`autonomous` there is a retired mode the repository held before, kept only
+until Merget moves it to Queue mode; never offer either (SKILL.md, "Queue
+mode").
 `viewer_permission` is the human's GitHub permission on the repository,
 `{pull, triage, push, maintain, admin}` as booleans, or null when Merget has
 no current answer; every change re-checks it live. A repository whose agent
@@ -158,10 +156,10 @@ as above, its customer policy and schema (the `merget-operate` skill), and:
 
 | `readiness` field | Meaning |
 |-------------------|---------|
-| `modes` | `{advisory, queue, autonomous}`, each `{ready, needs, recommended}`. `needs` is what `merget_repo_update` would refuse that mode without, whether a call sets it or turns the repository on in it (only ever `contents:write`); `recommended` is `[{permission, reason}]` (`administration:write`, `actions:write`, `workflows:write`), never a refusal. Advisory is always ready. |
+| `modes` | `{advisory, queue, autonomous}`, each `{ready, needs, recommended}`; read `queue`, the only mode a repository can be put in (the other two are still served for older clients: never offer them). `needs` is what `merget_repo_update` would refuse turning the repository on, or moving it to Queue mode, without (only ever `contents:write`); `recommended` is `[{permission, reason}]` (`administration:write`, `actions:write`, `workflows:write`), never a refusal. |
 | `installation` | `{id, account_login, account_type, status, repository_selection, permissions}`; `permissions` as last read from GitHub (`{}` until read) |
 | `viewer_permission` | the human's GitHub permission on the repository, as above |
-| `queue_enforcement` | `{status, reasons, …}`: `enforced` (GitHub makes manual merges follow Merget's order), `not_enforced`, `unknown` (not verified in the last ten minutes) or `not_applicable` (advisory mode) |
+| `queue_enforcement` | `{status, reasons, …}`: `enforced` (GitHub makes manual merges follow Merget's order), `not_enforced`, `unknown` (not verified in the last ten minutes) or `not_applicable` (a repository still stored in the retired Advisory mode) |
 | `protection` | the target branch's required checks (`required_contexts`), required reviews (`required_reviews`), the strict up-to-date rule (`strict`, which caps batches at one pull request) and `required_linear_history`; null when unknown |
 | `merge_methods` | `{merge_commit, squash, rebase, linear_history}` as GitHub allows them; `merge_methods_source` is `github` (read now) or `observation` (last seen) |
 | `github_read` | `{ok, error, read_at}`: whether the live read worked. For an agent a reading is reused for up to a minute. |
@@ -172,8 +170,8 @@ as above, its customer policy and schema (the `merget-operate` skill), and:
 | Argument | Type | Required | Meaning |
 |----------|------|----------|---------|
 | `repo` | `owner/name` | yes | |
-| `enabled` | boolean | no | turn Merget on or off for the repository; `true` without `mode` turns it on in the mode it stores (`merget_repos_list`'s `mode`), so send `mode` with it |
-| `mode` | `advisory` \| `queue` \| `autonomous` | no | advisory (comments only), queue (Merget orders and certifies; a person merges) or autonomous (Merget merges). Queue and autonomous need the App's Contents: write (409 `permission_missing` otherwise, whether the call names the mode or the repository stores it; `merget_repo_settings_get`'s readiness says) |
+| `enabled` | boolean | no | turn Merget on or off for the repository; `true` on a repository that is off always turns it on in Queue mode, with or without `mode`. It needs the App's Contents: write (409 `permission_missing` otherwise; `merget_repo_settings_get`'s readiness says) |
+| `mode` | `queue` | no | Queue is the only mode, so leave it out or send `queue`: on a repository in Queue mode it changes nothing, and it moves one still stored in a retired mode to Queue mode (Contents: write, as above). `advisory` and `autonomous` are refused 400 `mode_retired`, any other value 400 `invalid_mode`; nothing is changed |
 | `target_branch` | string \| null | no | the branch Merget queues into; null resets it to the default branch |
 | `queue_label` | string (1–100) | no | the repository's queue label (default `merget:queue`) |
 | `resolution_scope` | `blocking` \| `all_findings` | no | shortcut for `policy.resolution_scope`; not together with `policy` |
@@ -185,10 +183,10 @@ repository's agent access at `findings_and_graph`. `agent_access` is not an
 argument: an agent sending it is refused (403 `session_required`). Answers
 the repository as stored now, with `policy_schema`.
 
-Before turning a repository on, tell the human what the mode lets Merget do
-(in queue and autonomous it may push fixes to pull request branches, and
-creates and deletes temporary `merget/queue/` branches for CI), have them
-confirm, and send that mode with `enabled: true`. A refusal such as 409
+Before turning a repository on, tell the human what Queue mode does and
+lets Merget write (SKILL.md, "Queue mode": Merget pushes fixes to pull
+request branches, creates and deletes `merget/queue/` branches, and merges
+when a person asks), and have them confirm. A refusal such as 409
 `permission_missing` or `repository_limit` changes nothing: a repository
 whose enable is refused stays off. A `timeout` may still have turned it on:
 read `merget_repos_list` before trying again.
@@ -201,7 +199,7 @@ changes nothing.
 
 | Argument | Type | Required | Meaning |
 |----------|------|----------|---------|
-| `page` | string | no | a page id: `quickstart`, `automation-modes`, `repositories`, `repository-settings`, `branch-protection`, `github-app`, `agents`, `team`, `troubleshooting`, …; omit for the list |
+| `page` | string | no | a page id: `quickstart`, `repositories`, `repository-settings`, `branch-protection`, `github-app`, `agents`, `team`, `troubleshooting`, …; omit for the list |
 
 Answer: `{page, markdown}`, or `{pages}` without `page`. The same pages as
 the dashboard's Docs; 404 `doc_not_found` lists the ids.

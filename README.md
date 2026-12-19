@@ -4,8 +4,8 @@ Merget is a semantic merge queue for GitHub. For every pull request it builds
 code property graphs of the trees a merge involves, finds what the branches
 break when they meet (references that stop resolving, interactions between
 what each side changed, textual conflicts), writes a brief and orders the
-merges; when a repository lets it, it prepares each pull request against the
-code it will land on and merges it. It runs as a GitHub App and a service at
+merges; it prepares and tests each pull request against the code it will land
+on, and lands it when a person asks. It runs as a GitHub App and a service at
 [sema.merget.ai](https://sema.merget.ai).
 
 This repository is Merget's plugin for coding agents: one package that
@@ -13,7 +13,7 @@ connects an agent to Merget's MCP server, `https://sema.merget.ai/mcp`, and
 ships four skills.
 
 - **merget-setup** — the first run: where your organization stands, the page
-  where you connect GitHub, a first repository and its automation mode.
+  where you connect GitHub, a first repository turned on in Queue mode.
 - **merget-operate** — Merget as its dashboard runs it, short of an owner's
   steps: settings, the merge queue, failed batches, conflicts, runs, secrets.
 - **merget-pr** — a pull request's findings, verdict, brief, queue position,

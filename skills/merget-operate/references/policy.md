@@ -50,7 +50,7 @@ changed"); a patch that changes nothing prepares nothing again.
 
 | Key | Kind | Does |
 |-----|------|------|
-| `merge_method` | `merge` \| `squash` \| `rebase` | how Merget asks GitHub to merge when Merget merges (autonomous mode's head, a batch landed through the merge API); absent = Merget decides: a merge commit when the repository allows one and the target does not require linear history, else squash |
+| `merge_method` | `merge` \| `squash` \| `rebase` | how Merget asks GitHub to merge when a landing goes through GitHub's merge API; absent = Merget decides: a merge commit when the repository allows one and the target does not require linear history, else squash |
 
 `enabled`, `mode` and `target_branch` are top-level arguments of
 `merget_repo_update`, not policy keys.
@@ -78,9 +78,9 @@ changed"); a patch that changes nothing prepares nothing again.
 
 | Key | Kind | Does |
 |-----|------|------|
-| `batch.enabled` | bool | land certified sequences as batches, one CI run for several pull requests (default on in queue and autonomous mode; advisory never batches) |
+| `batch.enabled` | bool | land certified sequences as batches, one CI run for several pull requests (default on in Queue mode) |
 | `batch.max_size` | int, bounded | most pull requests per batch; absent = no limit |
-| `batch.landing` | `auto` \| `fast_forward` \| `api` | how a passing batch lands in autonomous mode: one fast-forward push, or GitHub's merge API (keeps squash merges) |
+| `batch.landing` | `auto` \| `fast_forward` \| `api` | the retired Autonomous mode only, how a passing batch lands: one fast-forward push, or GitHub's merge API (keeps squash merges) |
 | `batch.max_wait_secs` | secs, bounded | how long a batch waits for more pull requests to become ready |
 | `batch.max_inflight` | int, bounded | batches in CI at once |
 | `batch.min_green_probability` | float in (0, 1) | start a new batch before a change that makes the group likelier to fail |
@@ -106,7 +106,7 @@ workflows behind required checks must run on pushes to those branches.
 
 | Key | Kind | Does |
 |-----|------|------|
-| `trunk.verify` | bool | record which target commits are green and find the commit that broke a red one (default on in queue and autonomous mode) |
+| `trunk.verify` | bool | record which target commits are green and find the commit that broke a red one (default on in Queue mode) |
 | `trunk.verified_ref` | string \| null | keep a branch at the newest green commit of the target, for deploys: a name under `merget/verified/` (the dashboard uses `merget/verified/<target>`); null = none. Needs `trunk.verify` |
 | `trunk.reset_on_rewrite` | bool | after a force-push of the target, move that branch onto the new history |
 
@@ -126,7 +126,7 @@ workflows behind required checks must run on pushes to those branches.
 | `layer2` | bool | Layer 2 interference analysis (default on) |
 | `l2_blocking.mode` | `off` \| `calibrated` | whether a Layer 2 interaction Merget is confident in may block (default `calibrated`) |
 | `resolution_scope` | `blocking` \| `all_findings` | also try to fix advisory findings — more model spend, and only while Merget's own build is on |
-| `batch.ci_failure` | `isolate` \| `land_certified` | autonomous mode, when required CI fails on a batch Merget certified: find the failing pull request (default), or land it on Merget's verdict |
+| `batch.ci_failure` | `isolate` \| `land_certified` | the retired Autonomous mode only, when required CI fails on a batch Merget certified: find the failing pull request (default), or land it on Merget's verdict |
 | `batch.land_certified_requires_build` | bool | with `land_certified`: only batches Merget built and tested itself (default on) |
 | `max_widened_files` | int, bounded | files beyond the conflict a fix may edit when a build names them; `0` keeps fixes inside the conflicted files |
 
