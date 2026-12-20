@@ -16,7 +16,7 @@ the state you are given, then read again.
 | `github_unlinked` | `link_github` | installed, but the human has no GitHub account linked, so no private repository can be shown | the human links one at `next_step.url` (Merget's setup page, which then carries on to the repository); you wait with `merget_setup_wait` |
 | `no_visible_repos` | `none` | the linked GitHub account cannot read any repository the App is installed on | a GitHub admin adds repositories to the installation or grants the account access, or an owner connects another installation at `next_step.url`; then `merget_installation_sync` |
 | `access_unconfirmed` | `none` | Merget could not confirm the account's GitHub access yet (the check is running, or GitHub did not answer) | nobody: read again shortly |
-| `no_enabled_repos` | `enable_repository` | repositories to see, none enabled | you, with the human's yes: say what Queue mode does and lets Merget write (SKILL.md, "Queue mode"; there is no mode to choose), then `merget_repo_update {repo, enabled: true}` on one they hold maintain or admin on, which turns it on in Queue mode, once `readiness.modes.queue` is `ready` (SKILL.md, step 4) |
+| `no_enabled_repos` | `enable_repository` | repositories to see, none enabled | you, with the human's yes: say what Queue mode does and lets Merget write (SKILL.md, "Queue mode"; there is no mode to choose), then `merget_repo_update {repo, enabled: true}` on one they hold maintain or admin on, which turns it on in Queue mode, once `readiness.modes.queue` is `ready` (SKILL.md, step 4). On the Merget plan without an active subscription, grace period or exemption (`billing_hold` `subscription_inactive`), an owner first starts the 14-day free trial in Merget while `trial_available` is true, or subscribes once it was used (SKILL.md, "On the Merget plan"): the enable answers 402 `subscription_inactive` until then |
 | `no_enabled_repos_locked` | `none` | none enabled, and the human holds neither maintain nor admin on any repository they see | someone with that access enables the first one |
 | `no_open_prs` | `open_pull_request` | set up; no open pull request on an enabled repository | nobody: Merget analyses the next pull request opened against the target branch |
 | `ready` | `none` | enabled repositories with open pull requests: Merget is working | done |
@@ -42,9 +42,18 @@ order:
 | `reauthorize` | this agent was approved for one organization the user no longer belongs to | the human authorizes this agent again, choosing an organization they belong to |
 | `enable_agents` | an organization does not let agents in (`agent_access: false`) | the human (an owner) allows agents at `url`, Settings › Agents |
 | `allow_agent_permissions` | the organization's owner does not let agents read it (`merget:org.read` outside `agent_scopes`) | an owner allows it at `url` |
-| a setup `action` above, with `org` | the first organization whose setup is not `ready` | as above |
-| `credits_exhausted`, with `org` | an organization whose setup is `ready` has used its monthly Merget credits (`billing_hold` on its row), so Merget starts no work there | the human: an owner raises the spending cap or changes the plan at `url`, Settings › Billing; otherwise nothing starts until the allowance renews |
+| a setup `action` above, with `org` | the first organization whose setup is not `ready`; where that organization is on the Merget plan without an active subscription, grace period or exemption, `subscription_inactive` (next row) comes in place of `enable_repository` | as above |
+| `subscription_inactive`, with `org` | an organization is on the Merget plan without an active subscription, grace period or exemption (`billing_hold` on its row, `reason` `subscription_inactive`): its 14-day free trial has not started, or the trial or the subscription ended, so Merget starts no work there and turns no repository on. Merget ranks it before `enable_repository`, so an agent is handed the owner's step before an enable the server would refuse | the human (`human: true`): an owner starts the free trial while `trial_available` is true, or subscribes once it was used (SKILL.md, "On the Merget plan"), in Merget: under Settings › Billing, the page at `url`, or on the Repositories page, where turning a repository on offers the trial while it is available and Subscribe once it was used. `description` is Merget's line for the organization's case, as a refused `retry` says it. Never an agent: no tool starts or changes a subscription |
+| `credits_exhausted`, with `org` | an organization on a credit plan (Free, Team, Enterprise) whose setup is `ready` has used its monthly Merget credits (`billing_hold` on its row), so Merget starts no work there | the human: an owner raises the spending cap or changes the plan at `url`, Settings › Billing; otherwise nothing starts until the allowance renews |
 | `none` | every organization whose setup was read is ready | nothing |
+
+On the Merget plan, an organization without an active subscription, grace
+period or exemption cannot turn a repository on yet, so the top-level
+`next_step` names `subscription_inactive` before `enable_repository`: an
+owner's free trial, or a subscription once the trial was used, comes before
+the enable (SKILL.md, step 4). The organization's own `setup.next_step` may
+still read `enable_repository` at `no_enabled_repos`; while its row carries
+that `billing_hold`, the owner's step comes first all the same.
 
 A step about one organization carries `org`, its slug, and `org_name`, its
 display name (null: name it by the slug). Name the organization to the

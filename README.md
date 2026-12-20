@@ -16,8 +16,8 @@ ships four skills.
   where you connect GitHub, a first repository turned on in Queue mode.
 - **merget-operate** — Merget as its dashboard runs it, short of an owner's
   steps: settings, the merge queue, failed batches, conflicts, runs, secrets.
-- **merget-pr** — a pull request's findings, verdict, brief, queue position,
-  enforcement state and credits.
+- **merget-pr** — a pull request's findings, verdict, brief, queue position
+  and enforcement state.
 - **merget-graph** — typed queries over any commit's code property graph:
   symbols, callers, callees, def-use chains, slices, graph diffs.
 
@@ -39,6 +39,13 @@ The agent installs this plugin (or, in an agent without plugins, registers
 the server and the skills), signs in and walks Merget's setup with you. An
 agent without a shell hands you the commands instead. Signing in, approving
 the agent and connecting GitHub (an owner's step) stay yours, in the browser.
+
+On the Merget plan ($20 per engineer each month), an organization's first
+repository turns on with its 14-day free trial: an owner starts the trial
+in Merget when turning that repository on, or under Settings › Billing (a
+card is required, $0 today). An organization that has used its trial
+subscribes there instead. Until then the agent hands that step to you. An
+agent never starts, changes or cancels a subscription.
 
 ## Install
 
