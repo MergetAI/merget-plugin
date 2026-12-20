@@ -8,11 +8,21 @@ permission on the repository read live: `push` (403
 `github_permission_required` otherwise). No action is idempotent: read the
 queue again before repeating one.
 
-Pausing and resuming Merget's merges in autonomous mode are not actions
-here: they are an organization owner's, with **Pause merges** and **Resume
-merges** on the queue's page in the dashboard, and an agent never acts as an
-owner. Their routes answer an agent 403 `session_required`, whatever its
-token holds.
+Pausing and resuming a queue's merges are not actions here: they are an
+organization owner's, with **Pause merges** and **Resume merges** on the
+queue's page in the dashboard, and an agent never acts as an owner. Their
+routes answer an agent 403 `session_required`, whatever its token holds. In
+Queue mode a pause stops every merge Merget makes until someone resumes;
+people can still merge in GitHub. While it lasts, every `land` is refused
+([below](#land)), a standing land request is declined with the pause's
+sentence when its next landing comes up instead of being pushed
+(`land_authorization.void_reason`; ask again after the resume), and Merget
+goes on preparing, testing and batching, so the queue is ready the moment
+merges resume. A landing already pushing when the pause begins completes.
+
+Advisory and Autonomous modes are retired: Merget runs every repository in
+Queue mode. Where a row below names `advisory` or `autonomous`, it is about
+a repository still stored in one, until Merget moves it to Queue mode.
 
 ## Reading the plan first
 
@@ -95,12 +105,10 @@ on a member, a re-preparation, a reorder, a mode or policy change, a hold, or
 Merget published itself, or one landed on the target by someone else, is
 followed instead.
 
-**Autonomous mode: "Land it now".** `batch_id` and `commit_sha` (the
-batch's, as the plan shows it; `tree_sha` may come beside it): a green batch
-GitHub refused to merge when Merget tried, whole (`count` and `members`, when
-sent, must be exactly its members). Without `commit_sha` the request is
-refused `invalid_body`, here, with `override` and with `kind: "lane"`. A batch Merget is still landing on its own needs
-nothing.
+**"Land it now"** belonged to Autonomous mode, which is retired: Merget
+moves every repository still stored in it to Queue mode, where the offer
+above lands. Until then it takes `batch_id` and `commit_sha`, a green batch
+GitHub refused to merge, whole.
 
 **The passing lane.** `kind: "lane"` with the lane's `batch_id` (the live
 lane when absent) and its `commit_sha`, whole.
@@ -120,8 +128,8 @@ Refusals, all 409 unless noted:
 
 | `code` | Means | Do |
 |--------|-------|----|
-| `land_not_applicable` | the mode takes no such request: advisory mode batches nothing, and in autonomous mode Merget lands a green batch or lane itself — "Land it now" is only for one GitHub refused to merge | read the plan again |
-| `queue_paused` | an autonomous pause stops merges | tell the user who paused it and why (`paused`); lifting it is an owner's, with **Resume merges** in the dashboard |
+| `land_not_applicable` | the repository takes no such request: it is still stored in a retired mode (Advisory batches nothing; Autonomous lands a green batch itself, and "Land it now" only one GitHub refused to merge), or `why` names what this request cannot do | read the plan again; a retired mode is moved to Queue mode by Merget, or sooner on the user's yes (`merget_repo_update {repo, mode: "queue"}`) |
+| `queue_paused` (`paused_by`, `pause_reason`) | the queue is paused: in Queue mode a pause stops every merge Merget makes, so no `land` is taken until someone resumes (merge anyway reads `override_unavailable`, its `why` the same sentence) | tell the user who paused it and why (`paused`); people can still merge in GitHub; resuming is an owner's, with **Resume merges** in the dashboard |
 | `batch_not_green`, `batch_not_current`, `batch_partly_landed` | the batch is not one a request may take now | read the plan again |
 | `land_already_requested` | one request stands already | show it (`land_authorization`); `cancel_land` only if the user asks |
 | `sequence_changed` | the offer moved; `offer` is the current one, `[{number, head_sha}]` | show the new offer and ask again — never resend on your own |

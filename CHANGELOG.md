@@ -32,42 +32,43 @@ names or values only:
 The version header became `Merget-Api-Version` at the same time;
 `Sema-Api-Version` comes beside it until a later Merget release drops it.
 
-## 0.10.0 — 2026-12-17
+## 0.11.0 — 2026-12-20
 
 The Merget plan: $20 per engineer each month, after a 14-day free trial
-that an owner starts when turning the first repository on. **Needs the
-Merget release that adds the plan to the MCP server (402
-`subscription_inactive`, `merget_status`'s `subscription_inactive` step,
-`merget_org_get`'s `billing.subscription`, `merget_pr_receipt`'s
-`not_available`); release this after it is live, and before organizations
-move to the plan on 2027-02-01.** An organization on a credit plan
-(Free, Team, Enterprise) reads as before: the skills keep its credit
-answers, marked as the credit plans', until Merget retires them.
+(a card is required) that an owner starts when turning the first
+repository on; it renews monthly until cancelled. It is live for every
+organization created from now on, and the Merget release that adds it to
+the MCP server (402 `subscription_inactive`, `merget_status`'s
+`subscription_inactive` step, `merget_org_get`'s `billing.subscription`,
+`merget_pr_receipt`'s `not_available`) is deployed: **release this now.**
+An organization that existed before keeps its credit plan (Free, Team,
+Enterprise), with no move to the Merget plan: the skills keep its credit
+answers, marked as the credit plans'. This release carries 0.10.0's
+skills, Queue still the only mode.
 
-- **The free trial comes with the first repository.** In an organization
-  on the Merget plan without an active subscription, grace period or
-  exemption (`billing_hold` `{reason: "subscription_inactive", plan:
-  "seat", settings_path}` on its `merget_status` row), turning a
-  repository on answers 402 `subscription_inactive` with `action:
-  "enable_repository"` and changes nothing. `merget-setup` agrees on the
-  repository and its mode, then hands the human the owner's step, which
-  depends on `merget_org_get`'s `billing.subscription.trial_available`
-  (a new section, "On the Merget plan"): while it is true, start the
-  14-day free trial in Merget, on the Repositories page (turning the
-  repository on offers it) or under Settings › Billing, with a card, $0
-  today, then $20 per engineer each month until they cancel; once the
-  trial was used, subscribe there instead, at $20 per engineer each
-  month, charged automatically until they cancel. The agent never
-  promises a trial it has not read, says what a refusal's `message`
-  says, and tells a human who is not an owner to ask one, in the
-  dashboard's words. A refused enable is worded for a member, since an
-  agent acts as one (`Ask an owner of <Org> to start the free trial to
-  enable repositories.`): the agent passes it on to a member and tells
-  an owner what it asks of them. Before it hands over the setup page it says which of
-  the two turning the repository on needs. Once the hold is gone it reads
-  `merget_repos_list`, turns the repository on itself only if the owner
-  did not, and says so when the owner turned it on in another mode than
-  the one agreed, offering to set the agreed one.
+- **The free trial comes with the first repository.** In an organization on
+  the Merget plan without an active subscription, grace period or exemption
+  (`billing_hold` `{reason: "subscription_inactive", plan: "seat",
+  settings_path}` on its `merget_status` row), turning a repository on
+  answers 402 `subscription_inactive` with `action: "enable_repository"`
+  and changes nothing. `merget-setup` agrees on the repository and gets the
+  human's yes to turning it on in Queue mode, then hands the human the
+  owner's step, which depends on `merget_org_get`'s
+  `billing.subscription.trial_available` (a new section, "On the Merget
+  plan"): while it is true, start the 14-day free trial in Merget, on the
+  Repositories page (turning the repository on offers it) or under
+  Settings › Billing, with a card, $0 today, then $20 per engineer each
+  month until they cancel; once the trial was used, subscribe there
+  instead, at $20 per engineer each month, charged automatically until they
+  cancel. The agent never promises a trial it has not read, says what a
+  refusal's `message` says, and tells a human who is not an owner to ask
+  one, in the dashboard's words. A refused enable is worded for a member,
+  since an agent acts as one (`Ask an owner of <Org> to start the free
+  trial to enable repositories.`): the agent passes it on to a member and
+  tells an owner what it asks of them. Before it hands over the setup page
+  it says which of the two turning the repository on needs. Once the hold
+  is gone it reads `merget_repos_list` and turns the repository on itself
+  only if the owner did not; either way it is on in Queue mode.
 - **`subscription_inactive`.** Both skills name the 402 (`org`, `plan`,
   `message`, `settings_path`, `action`) on an enable, `retry` and
   `skip_blocked`, and the `merget_status` next step of that name
@@ -98,10 +99,55 @@ answers, marked as the credit plans', until Merget retires them.
   as the credit plans'. The `merget:findings.read` row says what a pull
   request costs in credits on a credit plan, and `resolution_scope:
   all_findings` says it makes Merget do more work. The `merget-operate`
-  and `merget-pr` descriptions keep "credits" beside "billing".
+  description keeps "credits" beside "billing", and `merget-pr`'s still
+  answers what a pull request cost or its credits.
 - **README.** `merget-pr` no longer lists credits; the setup section says
   how the trial starts, and that an organization that used it
   subscribes.
+- **On 0.10.0's queue-only skills.** No billing step offers or names a
+  mode: the setup page and the enable turn a repository on in Queue mode,
+  and the refusal tables list `subscription_inactive` beside 0.10.0's
+  `mode_retired`, `invalid_mode` and `queue_paused`. `merget-operate`'s
+  Human-only list keeps 0.10.0's pause wording beside the subscription.
+
+## 0.10.0 — 2026-12-10
+
+Queue is the only mode. **Release this with or after the Merget release
+that retires Advisory and Autonomous** (`merget_repo_update` then refuses
+them with 400 `mode_retired`, and turning a repository on always puts it in
+Queue mode).
+
+- **Queue is the only mode.** `merget-setup` no longer offers, asks for or
+  names a mode. Before turning a repository on, it says what Queue mode
+  does and what turning the repository on lets Merget write, gets the
+  human's yes, and sends `merget_repo_update {repo, enabled: true}` once
+  `readiness.modes.queue` reads ready. Turning a repository on puts it in
+  Queue mode, whatever mode it stored. The three-mode table gives way to a
+  Queue mode section with the words to say. A repository still stored in a
+  retired mode is moved by Merget, or sooner with `mode: "queue"` on the
+  human's yes. The readiness entries for `advisory` and `autonomous` are
+  still served, and the skills never offer them.
+- **`mode` takes `queue` only.** Both skills' tools references give
+  `merget_repo_update`'s `mode` as `queue`, optional, and name 400
+  `mode_retired` (Advisory or Autonomous asked for) and `invalid_mode`.
+  `merget-operate` no longer lists the mode among the settings to change,
+  and its rule 3 confirms turning a repository on, or moving one to Queue
+  mode, after the same words.
+- **Pausing applies to Queue mode.** `merget-operate` says that a pause,
+  still an organization owner's step in the dashboard, stops every merge
+  Merget makes until someone resumes: `land` is refused 409 `queue_paused`
+  (merge anyway reads `override_unavailable`), a standing land request is
+  declined with the pause's sentence, Merget goes on preparing and testing,
+  and people can still merge in GitHub.
+- **Retired wording.** "Land it now", `land_not_applicable`, the policy
+  keys only Autonomous read (`batch.landing`, `batch.ci_failure`) and the
+  per-mode defaults (`batch.enabled` and `trunk.verify`, on in Queue mode)
+  say Autonomous is retired; `merget-pr` reads `repo.mode` as data, Queue
+  for every repository, and says GitHub enforces Queue mode's hold on a
+  pull request only where the target branch's protection requires
+  Merget's check (`queue.enforcement`). The README's first run turns a
+  repository on in Queue mode. The word advisory for findings that never
+  block is unchanged.
 
 ## 0.9.1 — 2026-11-27
 
