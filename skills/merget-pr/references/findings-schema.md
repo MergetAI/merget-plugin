@@ -126,8 +126,9 @@ events}`; a number that is no pull request of the repository answers 404
 `pr_not_found`.
 
 An organization on the Merget plan ($20 per engineer each month) has no
-receipts: the tool answers the error `not_available` (Merget no longer
-reports per-pull-request credits), and the route 404 `not_found`. Say that
+receipts: the tool answers the error `not_available` (its message: "Merget
+no longer reports per-pull-request credits", true of that organization
+only), and the route 404 `not_found`. Credit-plan organizations keep theirs. Say that
 the plan charges per engineer, not per pull request, and read the runs with
 `merget_pr_runs` instead.
 
