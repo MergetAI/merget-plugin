@@ -116,13 +116,21 @@ dashboard's Docs.
 
 ## `merget_pr_receipt` / `…/pulls/:number/receipt`
 
-What a pull request cost in Merget credits (`merget:findings.read`,
+For an organization on a credit plan (Free, Team, Enterprise) only:
+what a pull request cost in Merget credits (`merget:findings.read`,
 read-only; `repo` and `number`): every run Merget made for it, in order,
 each with its kind, cause, outcome and credits. Runs Merget failed or
 abandoned are listed free. The receipt's only unit is credits: it serves no
 model or token detail. The answer is `{repo, number, mode, totals, by_period,
 events}`; a number that is no pull request of the repository answers 404
 `pr_not_found`.
+
+An organization on the Merget plan ($20 per engineer each month) has no
+receipts: the tool answers the error `not_available` (its message: "Merget
+no longer reports per-pull-request credits", true of that organization
+only), and the route 404 `not_found`. Credit-plan organizations keep theirs. Say that
+the plan charges per engineer, not per pull request, and read the runs with
+`merget_pr_runs` instead.
 
 | Field | Meaning |
 |-------|---------|
@@ -155,3 +163,4 @@ from its lines.
 | 404 | `repo_not_found` | unknown repository, no installation, or another organization's repository |
 | 404 | `pr_not_found`, `run_not_found` | the number/id is unknown for that repository |
 | 429 | `rate_limited` | 120 requests/min per principal; honour `Retry-After` |
+| 404 | `not_available` | `merget_pr_receipt` for an organization on the Merget plan, which reports no per-pull-request cost (the receipt route answers 404 `not_found` there) |
