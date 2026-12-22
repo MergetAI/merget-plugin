@@ -1,8 +1,8 @@
 # Merget
 
 Merget runs a GitHub repository in one of two modes: Agent mode or Queue
-mode. In Agent mode you merge on GitHub, in any order; when a merge makes
-another open pull request conflict, Merget repairs the conflict on that pull
+mode. In Agent mode you merge on GitHub, in any order; when a pull request
+conflicts with its target branch, Merget repairs the conflict on that pull
 request's branch where it can, and says so on the pull request where it
 cannot. In Queue mode Merget is a semantic merge queue: for every pull
 request it builds code property graphs of the trees a merge involves, finds

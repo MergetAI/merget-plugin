@@ -155,7 +155,7 @@ comparison.
 
 **Repository in Agent mode** (`repo.mode: agent`, `verdict.status: pending`, no run; the pull request's conflict reviews hold one review with `status: "pushed"` and a `commit`)
 
-> This repository is in Agent mode, so Merget does not order or gate merges here, and there is no verdict to wait for. Its conflict reviews show that Merget pushed a repair commit, `4be19c2`, to this branch after a merge on `main` made it conflict. I fetched the branch before looking further; do not force-push over that commit. Read the commit and its checks before you merge. Merging is yours, on GitHub.
+> This repository is in Agent mode, so Merget does not order or gate merges here, and there is no verdict to wait for. Its conflict reviews show that Merget pushed a repair commit, `4be19c2`, to this branch, which conflicted with `main`. I fetched the branch before looking further; do not force-push over that commit. Read the commit and its checks before you merge. Merging is yours, on GitHub.
 
 ## Wording to avoid
 

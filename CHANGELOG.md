@@ -44,7 +44,7 @@ the call. Apart from that, this release carries 0.11.0's skills.
 
 In Agent mode people merge on GitHub, in any order. Merget orders nothing,
 runs no queue and never merges. It prepares conflict fixes privately, and
-when a merge makes another open pull request conflict it can push one
+when a pull request conflicts with its target branch it can push one
 repair commit to that pull request's branch. Where a Merget does it, it
 also reviews every pull request and answers questions written to it on the
 pull request, in both modes.
@@ -66,8 +66,9 @@ pull request, in both modes.
   which mode that is before it hands the page over.
 - **merget-setup: "Agent mode" and "Switching modes".** What to say of
   Agent mode before a turn-on or a move: who merges, what Merget prepares
-  privately, the one repair commit it can push and the branches it never
-  writes to, what a push from Merget sets off on the repository
+  privately, the one repair commit it can push (also for a pull request
+  that conflicts already when the repository is turned on) and the
+  branches it never writes to, what a push from Merget sets off on the repository
   (`readiness.push_cost`, where served), and that both modes need the
   App's Contents: write. A change of mode is a settings change with the
   same explain-and-yes. A move from Queue mode to Agent mode can be
@@ -83,7 +84,8 @@ pull request, in both modes.
   `merget_queue_get` with `view: "conflict_reviews"` and `number`: a
   private review stays private, a `pushed` review names a commit of
   Merget's to fetch before working on the branch and never to force-push
-  over, `needs_input` is resolved on the branch, an empty list proves
+  over, `needs_input` is resolved on the branch once it is fetched (a
+  push Merget could not confirm may have arrived), an empty list proves
   nothing, and 404 `review_unavailable` means the view is not served.
   `references/queue.md` opens by pointing there.
 - **merget-operate: the `agent` settings.** `references/policy.md` gains
@@ -115,8 +117,10 @@ pull request, in both modes.
   through the user's GitHub account is the user's act: the agent posts one
   only on the user's word. `review` is a command only as the whole line;
   `stop` and `resume` are commands in Agent mode, from someone who can
-  push. A comment by a bot or through a GitHub App is not heard, nor a
-  mention in code or in a quote. The agent writes on a line of the diff or
+  push. A comment by a bot is not heard, nor one in the main conversation
+  written through a GitHub App, nor a mention in code or in a quote; a
+  comment on a line of the diff that an App wrote with a person's token is
+  heard as that person's. The agent writes on a line of the diff or
   replies under one of Merget's comments.
 - **Both refusal tables** reword `mode_retired` and `invalid_mode` (`mode`
   takes `queue` or `agent`) and gain `agent_mode_disabled`,

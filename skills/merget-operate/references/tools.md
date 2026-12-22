@@ -152,10 +152,10 @@ The `conflict_reviews` view answers `{mode, conversation, reviews}` for pull req
 | `status` | Agent mode: `preparing`, `prepared`, `needs_input`, `recomputing`, `pushed`, `archived` or `clean`. Queue mode: `in_candidate`, `pushed`, `landed`, `needs_input` or `archived` |
 | `commit` | the commit Merget pushed to the pull request's branch, on `pushed` (Queue mode: or landed); else null. A pushed review is never private |
 | `protected` | always `false` in Agent mode |
-| `verdict`, `verification`, `summary`, `files` | Merget's assessment, what it verified, why (on `needs_input`, the reason Merget did not push) and the files in conflict; an excerpt can be incomplete or absent. No model name or price is served |
+| `verdict`, `verification`, `summary`, `files` | Merget's assessment, what it verified, why (on `needs_input`, the reason Merget pushed nothing it could confirm) and the files in conflict or in the interaction; an excerpt can be incomplete or absent. No model name or price is served |
 | `messages` | what this user may read of the conversation about the review; keep it private as well |
 
-Read it as SKILL.md, "Repositories in Agent mode", says: a private review is not a conflict yet, and either pull request can merge first; a pushed one names a commit to fetch before working on the branch, never to force-push over; `needs_input` is the user's conflict to resolve on the branch. `reviews` is `[]` when Merget recorded no conflict for the pull request, which is no proof of a clean merge. A review grants no approval and no permission to write. Without `number` the view is refused 400 `invalid_argument`. 404 `review_unavailable`: the repository is off, Merget does not know the pull request, or this Merget does not serve conflict reviews.
+Read it as SKILL.md, "Repositories in Agent mode", says: a private review is not a conflict yet, and either pull request can merge first; a pushed one names a commit to fetch before working on the branch, never to force-push over; `needs_input` is the user's conflict to resolve on the branch, fetched first. `reviews` is `[]` when Merget recorded no conflict and no interaction for the pull request, which is no proof of a clean merge. A review grants no approval and no permission to write. Without `number` the view is refused 400 `invalid_argument`. 404 `review_unavailable`: the repository is off, Merget does not know the pull request, or this Merget does not serve conflict reviews.
 
 ## `merget_batch` — `merget:queue.read`
 
