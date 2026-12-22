@@ -38,7 +38,7 @@ happened: read the state before repeating it.
 | Argument | Type | Required | Meaning |
 |----------|------|----------|---------|
 | `org` | slug | no | read this organization only (403 `not_a_member` when the user is not one) |
-| `repo` | `owner/name` | no | the repository you are working in (from `git remote get-url origin`); a step whose page is Merget's setup page links it with this repository, which the page turns on in Queue mode. It looks nothing up; anything but `owner/name` answers 400 `invalid_repo` |
+| `repo` | `owner/name` | no | the repository you are working in (from `git remote get-url origin`); a step whose page is Merget's setup page links it with this repository, which the page turns on in the organization's default mode (`setup.enable_mode_default`, below). It looks nothing up; anything but `owner/name` answers 400 `invalid_repo` |
 
 ```json
 {"identity": {"sub": "…", "handle": "octo", "agent": true, "client_id": "dcr_…", "consented_org": "u-7d9b0c3e", "consented_org_name": "Acme"},
@@ -80,6 +80,12 @@ there:
   organization has used its monthly credits, `{reason, plan, period, since,
   settings_path}`, and the top-level `next_step` says `credits_exhausted`.
 
+`setup.enable_mode_default`, on a Merget that starts new organizations in
+Agent mode, is `agent` or `queue`: the mode a first turn-on that names no
+`mode` starts in for that organization, and the mode the setup page starts
+on. A Merget that does not start new organizations in Agent mode leaves the
+key out: read its absence as `queue`.
+
 States and actions:
 [setup-states.md](setup-states.md).
 
@@ -87,9 +93,10 @@ No tool connects GitHub. For `install_github_app` and `link_github`,
 `next_step.url` is the organization's setup page in Merget's dashboard. Its
 one button links the human's GitHub account if needed, installs Merget's
 GitHub App (an owner's step) or connects an installation that already
-exists, and, when the URL names a repository, turns it on in Queue mode. Say
-what Queue mode does, give the human that page, and wait with
-`merget_setup_wait`.
+exists, and, when the URL names a repository, turns it on in the
+organization's default mode. Say which mode that is and what it does
+(SKILL.md, "Queue mode", "Agent mode"), give the human that page, and wait
+with `merget_setup_wait`.
 
 ## `merget_setup_wait` — `merget:org.read`, read-only
 
@@ -146,12 +153,16 @@ Answer: `{items, next_cursor, policy_schema}`. Each item is a repository:
 `id`, `full_name`, `default_branch`, `private`, `enabled`, `mode`,
 `target_branch` (null = the default branch), `queue_label`, `agent_access`
 (`off` | `findings` | `findings_and_graph`), `policy` (the customer view),
-`paused_at`, `paused_by`, `pause_reason`, `viewer_permission`.
-`mode` is the mode the repository stores: `queue`, the only mode Merget
-runs a repository in, which turning it on always stores. `advisory` or
+`paused_at`, `paused_by`, `pause_reason`, `viewer_permission`, and, where
+Merget serves them, `agent_mode_enabled` and `first_enabled_at`.
+`mode` is the mode the repository stores: `queue` or `agent`. `advisory` or
 `autonomous` there is a retired mode the repository held before, kept only
 until Merget moves it to Queue mode; never offer either (SKILL.md, "Queue
-mode").
+mode"). `agent_mode_enabled` says whether this Merget offers Agent mode
+(absent reads as `false`). `first_enabled_at` is when the repository was
+first turned on, null when it never was: a repository that was on before
+keeps Queue mode on a turn-on that names no `mode`, unless it stores
+`agent` (SKILL.md, "The mode a repository is turned on in").
 `viewer_permission` is the human's GitHub permission on the repository,
 `{pull, triage, push, maintain, admin}` as booleans, or null when Merget has
 no current answer; every change re-checks it live. A repository whose agent
@@ -168,10 +179,12 @@ as above, its customer policy and schema (the `merget-operate` skill), and:
 
 | `readiness` field | Meaning |
 |-------------------|---------|
-| `modes` | `{advisory, queue, autonomous}`, each `{ready, needs, recommended}`; read `queue`, the only mode a repository can be put in (the other two are still served for older clients: never offer them). `needs` is what `merget_repo_update` would refuse turning the repository on, or moving it to Queue mode, without (only ever `contents:write`); `recommended` is `[{permission, reason}]` (`administration:write`, `actions:write`, `workflows:write`), never a refusal. |
+| `modes` | `{advisory, agent, queue, autonomous}`, each `{ready, needs, recommended}`; read the entry of the mode the repository is in or will be turned on in, `queue` or `agent` (a Merget that does not know Agent mode serves no `agent` entry; `advisory` and `autonomous` are still served for older clients: never offer them). `needs` is what `merget_repo_update` would refuse turning the repository on, or moving one still stored in a retired mode to Queue mode, without (only ever `contents:write`, in both modes); `recommended` is `[{permission, reason}]` (`administration:write`, `actions:write`, `workflows:write`), never a refusal. |
+| `agent_mode_available` | whether this Merget offers Agent mode: offer it, and send `mode: "agent"`, only where this is `true`. Absent reads as `false` |
+| `push_cost` | `{read, branch, required_checks, dismisses_approvals, required_approvals, latest_push_approval}`: what a push from Merget to a pull request's branch sets off on GitHub, read from the protection of the branch pull requests target (`branch`). `required_checks`: how many required checks run again on the new head; `dismisses_approvals`: the branch dismisses approvals when new commits are pushed; `required_approvals`: how many approvals a merge needs; `latest_push_approval`: the latest push must be approved by someone other than its pusher. With `read: false` the last four are null: the cost is unknown, never nothing. Only a Merget that starts new organizations in Agent mode serves it; absent otherwise |
 | `installation` | `{id, account_login, account_type, status, repository_selection, permissions}`; `permissions` as last read from GitHub (`{}` until read) |
 | `viewer_permission` | the human's GitHub permission on the repository, as above |
-| `queue_enforcement` | `{status, reasons, …}`: `enforced` (GitHub makes manual merges follow Merget's order), `not_enforced`, `unknown` (not verified in the last ten minutes) or `not_applicable` (a repository still stored in the retired Advisory mode) |
+| `queue_enforcement` | `{status, reasons, …}`: `enforced` (GitHub makes manual merges follow Merget's order), `not_enforced`, `unknown` (not verified in the last ten minutes) or `not_applicable` (a repository still stored in the retired Advisory mode). It is about Queue mode's merge order: a repository in Agent mode has none (SKILL.md, "Agent mode") |
 | `protection` | the target branch's required checks (`required_contexts`), required reviews (`required_reviews`), the strict up-to-date rule (`strict`, which caps batches at one pull request) and `required_linear_history`; null when unknown |
 | `merge_methods` | `{merge_commit, squash, rebase, linear_history}` as GitHub allows them; `merge_methods_source` is `github` (read now) or `observation` (last seen) |
 | `github_read` | `{ok, error, read_at}`: whether the live read worked. For an agent a reading is reused for up to a minute. |
@@ -182,8 +195,8 @@ as above, its customer policy and schema (the `merget-operate` skill), and:
 | Argument | Type | Required | Meaning |
 |----------|------|----------|---------|
 | `repo` | `owner/name` | yes | |
-| `enabled` | boolean | no | turn Merget on or off for the repository; `true` on a repository that is off always turns it on in Queue mode, with or without `mode`. It needs the App's Contents: write (409 `permission_missing` otherwise; `merget_repo_settings_get`'s readiness says) |
-| `mode` | `queue` | no | Queue is the only mode, so leave it out or send `queue`: on a repository in Queue mode it changes nothing, and it moves one still stored in a retired mode to Queue mode (Contents: write, as above). `advisory` and `autonomous` are refused 400 `mode_retired`, any other value 400 `invalid_mode`; nothing is changed |
+| `enabled` | boolean | no | turn Merget on or off for the repository. `true` on a repository that is off turns it on in the mode `mode` names. With `mode` left out it turns on in Agent mode where the repository stores `agent`, in the organization's default mode where the repository was never on, and in Queue mode otherwise (SKILL.md, "The mode a repository is turned on in"): send `mode` with it. It needs the App's Contents: write in both modes (409 `permission_missing` otherwise; `merget_repo_settings_get`'s readiness says) |
+| `mode` | `queue` \| `agent` | no | the mode to turn the repository on in, or to move it to; on a repository already in that mode it changes nothing. `agent` only where `readiness.agent_mode_available` is `true` (400 `agent_mode_disabled` otherwise). A move from Queue mode to Agent mode can answer 409 `mode_transition_blocked` or `settings_changed` (SKILL.md, "Switching modes"). `queue` moves a repository still stored in a retired mode to Queue mode (Contents: write, as above). `advisory` and `autonomous` are refused 400 `mode_retired`, any other value 400 `invalid_mode`; nothing is changed |
 | `target_branch` | string \| null | no | the branch Merget queues into; null resets it to the default branch |
 | `queue_label` | string (1–100) | no | the repository's queue label (default `merget:queue`) |
 | `resolution_scope` | `blocking` \| `all_findings` | no | shortcut for `policy.resolution_scope`; not together with `policy` |
@@ -193,12 +206,16 @@ Needs maintain or admin on the repository in GitHub, checked live against
 the human's account (403 `github_permission_required`), and the
 repository's agent access at `findings_and_graph`. `agent_access` is not an
 argument: an agent sending it is refused (403 `session_required`). Answers
-the repository as stored now, with `policy_schema`.
+the repository as stored now, with `policy_schema`: read `mode` in it after
+a turn-on or a change of mode.
 
-Before turning a repository on, tell the human what Queue mode does and
-lets Merget write (SKILL.md, "Queue mode": Merget pushes fixes to pull
-request branches, creates and deletes `merget/queue/` branches, and merges
-when a person asks), and have them confirm. A refusal such as 409
+Before turning a repository on or changing its mode, tell the human which
+mode will result, what it does and what it lets Merget write (SKILL.md,
+"Queue mode": Merget pushes fixes to pull request branches, creates and
+deletes `merget/queue/` branches, and merges when a person asks; "Agent
+mode": Merget can push a conflict repair to a pull request's branch after a
+merge, creates no `merget/queue/` branch and never merges), and have them
+confirm. A refusal such as 409
 `permission_missing` or `repository_limit`, or 402 `subscription_inactive`,
 changes nothing: a repository whose enable is refused stays off. A
 `timeout` may still have turned it on: read `merget_repos_list` before
@@ -220,7 +237,8 @@ starting no work on them until it is active again.
 
 Every change to a repository's settings prepares its queued pull requests
 again and voids a standing land request; sending the values already stored
-changes nothing.
+changes nothing, and a change of an `agent` policy key alone prepares
+nothing again (the `merget-operate` skill).
 
 ## `merget_docs` — `merget:org.read`, read-only
 

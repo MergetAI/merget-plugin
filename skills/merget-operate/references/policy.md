@@ -14,7 +14,7 @@ Merget's default — and `policy_schema`, one row per key a patch may set:
 
 - `class`: `customer` (checked for shape) or `bounded` (inclusive `min` and `max`, this deployment's own — read them, never assume them).
 - `kind`: `bool`, `int`, `secs`, `float` (open interval), `string`, `enum` (`values`), `object` (a section, merged key by key), `strings` (a list, replaced whole), `rules` (a list of objects, replaced whole), `map` (replaced whole), `validation`.
-- `group`: where the dashboard shows the key — `simple`, `generated_files`, `build_and_test`, `queue_behavior`, `ci_integration`, `branch_health`, `language`, `finding_and_merge`.
+- `group`: where the dashboard shows the key — `simple`, `generated_files`, `build_and_test`, `queue_behavior`, `ci_integration`, `branch_health`, `language`, `finding_and_merge`, and `agent` (reviews, comments and conflict fixes; the dashboard's settings drawer shows no control for that group).
 
 The schema is the authority. The tables below are the keys it serves today,
 with what each one does; a key the schema does not list cannot be set.
@@ -28,9 +28,10 @@ with what each one does; a key the schema does not list cannot be set.
 |-----------|---------|
 | leaves a key out | kept as stored |
 | sets a key to `null` | removed: Merget's default applies, and follows Merget if that default changes |
-| names a section — `batch`, `queue`, `queue.passing_lane`, `trunk`, `c`, `l2_blocking` | merged key by key |
+| names a section — `batch`, `queue`, `queue.passing_lane`, `trunk`, `c`, `l2_blocking`, and `agent` and `agent.fix` where the schema lists them | merged key by key |
 | sets any other key (`generated`, `validation`, `batch.checks`, `batch.check_paths`, …) | replaced whole |
 | names a Merget-managed or unknown key, at any depth | the whole patch refused: 400 `policy_key_not_customer` with `path` |
+| names an `agent` key the schema does not list, or sets `agent` or `agent.fix` to `null` while a key under it is not served | the whole patch refused: 400 `policy_key_not_customer` with `path` ([Reviews, comments and conflict fixes](#reviews-comments-and-conflict-fixes-agent)) |
 | sets a bounded key outside `min`..`max` | refused: 400 `policy_out_of_range` with `path`, `min`, `max` (a stored value above a lowered ceiling still saves unchanged) |
 | has a wrong shape (a string where a list goes, a rule without `paths`, a recipe without a command) | refused: 400 `invalid_policy`, with `field` when one key is at fault |
 | changes `merge_method` to one GitHub does not allow on the repository | refused: 400 `invalid_policy`, the message naming the GitHub setting to change (when GitHub cannot be asked, the save goes through) |
@@ -42,7 +43,8 @@ another person may be changing at the same moment.
 
 Every change re-prepares the repository's queued pull requests and voids a
 standing land request (`void_reason`: "this repository's mode or policy
-changed"); a patch that changes nothing prepares nothing again.
+changed"); a patch that changes nothing prepares nothing again, and
+neither does one that changes `agent` keys alone.
 
 ## Keys
 
@@ -130,6 +132,28 @@ workflows behind required checks must run on pushes to those branches.
 | `batch.land_certified_requires_build` | bool | with `land_certified`: only batches Merget built and tested itself (default on) |
 | `max_widened_files` | int, bounded | files beyond the conflict a fix may edit when a build names them; `0` keeps fixes inside the conflicted files |
 
+### Reviews, comments and conflict fixes (`agent`)
+
+Each of these keys exists only on a Merget whose `policy_schema` lists it,
+and each is listed on its own: read the schema before you name one, and
+where a key is missing say that this Merget does not offer the setting.
+The dashboard's settings drawer has no control for them: they are saved
+through `merget_repo_update`, or the API. Changing one is a settings
+change: say what it does and get the user's yes first.
+
+| Key | Kind | Does |
+|-----|------|------|
+| `agent.review` | `on` \| `off` | whether Merget reviews the repository's pull requests (default `on`). `off`: no review runs and no `Merget / Review` check is written. Read in Queue mode and in Agent mode |
+| `agent.comments` | `all` \| `mentions` \| `off` | which comments Merget writes on GitHub (default `all`: review comments and answers to questions). `mentions`: answers only; a review's issues stay in its check. `off`: no comments: a review's issues stay in its check, a question asked on GitHub is not stored and gets no answer, and Merget does not create its conflict comment on a pull request. The `Merget / Review` check is written under every value. Read in both modes |
+| `agent.fix.conflicts` | `auto` \| `propose` \| `off` | Agent mode: what Merget does with a conflict repair it verified (default `auto`: push it to the pull request's branch). `propose`: Merget shows it in the pull request's conflict reviews, as `needs_input`, and never pushes it; a person resolves the conflict on the branch. `off`: Merget computes no repair, and the conflict is resolved on the branch |
+
+A value outside a key's list is refused as an invalid policy. Reset one
+key at a time, `{"agent": {"review": null}}`: a `null` on `agent` or on
+`agent.fix` names every key under the section, and the whole patch is
+refused (400 `policy_key_not_customer`) while one of them is not served.
+No Queue run, plan or land request reads these keys, so saving one
+prepares nothing again.
+
 ## Not settable: Merget-managed
 
 These are Merget's, for every repository, and outside the customer view and
@@ -167,6 +191,14 @@ Merget's own build with a recipe (replaces any stored `validation`):
 
 ```json
 {"repo": "acme/web", "policy": {"validation": {"Recipe": {"ecosystem": "node", "cwd": ".", "setup": ["npm ci"], "build": "npm run build", "test": "npm test"}}}}
+```
+
+Conflict repairs shown and never pushed, on a repository in Agent mode,
+other `agent` keys untouched (only where `policy_schema` lists
+`agent.fix.conflicts`):
+
+```json
+{"repo": "acme/api", "policy": {"agent": {"fix": {"conflicts": "propose"}}}}
 ```
 
 One more generated-files rule: read `policy.generated` first and send the
