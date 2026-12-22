@@ -1,23 +1,31 @@
 # Merget
 
-Merget is a semantic merge queue for GitHub. For every pull request it builds
-code property graphs of the trees a merge involves, finds what the branches
-break when they meet (references that stop resolving, interactions between
-what each side changed, textual conflicts), writes a brief and orders the
-merges; it prepares and tests each pull request against the code it will land
-on, and lands it when a person asks. It runs as a GitHub App and a service at
-[sema.merget.ai](https://sema.merget.ai).
+Merget runs a GitHub repository in one of two modes: Agent mode or Queue
+mode. In Agent mode you merge on GitHub, in any order; when a merge makes
+another open pull request conflict, Merget repairs the conflict on that pull
+request's branch where it can, and says so on the pull request where it
+cannot. In Queue mode Merget is a semantic merge queue: for every pull
+request it builds code property graphs of the trees a merge involves, finds
+what the branches break when they meet (references that stop resolving,
+interactions between what each side changed, textual conflicts), writes a
+brief and orders the merges; it prepares and tests each pull request against
+the code it will land on, and lands it when a person asks. It runs as a
+GitHub App and a service at [sema.merget.ai](https://sema.merget.ai). Not
+every Merget release offers Agent mode: the skills ask the server which modes
+it offers.
 
 This repository is Merget's plugin for coding agents: one package that
 connects an agent to Merget's MCP server, `https://sema.merget.ai/mcp`, and
 ships four skills.
 
 - **merget-setup** — the first run: where your organization stands, the page
-  where you connect GitHub, a first repository turned on in Queue mode.
+  where you connect GitHub, a first repository turned on in Queue mode or
+  Agent mode, and switching between them.
 - **merget-operate** — Merget as its dashboard runs it, short of an owner's
   steps: settings, the merge queue, failed batches, conflicts, runs, secrets.
 - **merget-pr** — a pull request's findings, verdict, brief, queue position
-  and enforcement state.
+  and enforcement state; how to read Merget's review on GitHub, and what
+  writing to Merget on a pull request does.
 - **merget-graph** — typed queries over any commit's code property graph:
   symbols, callers, callees, def-use chains, slices, graph diffs.
 
