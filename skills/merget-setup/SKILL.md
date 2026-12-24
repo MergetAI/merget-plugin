@@ -114,7 +114,7 @@ Offer Agent mode only where `readiness.agent_mode_available` is `true`. Before a
 
 Both modes need the GitHub App's Contents: write (step 5).
 
-Asked whether Merget can fix something on request: in Agent mode the one change Merget pushes is that conflict repair; it changes no code because someone asks it to.
+Asked whether Merget can fix something on request: read the repository's `policy_schema` (`merget_repo_settings_get`). Where it lists `agent.fix.review`, a person who can push to the repository can ask Merget, on the pull request, to fix an issue its review reported, and Merget may push one commit for it to that pull request's branch; say so before a turn-on in Agent mode, as part of what the mode lets Merget write (the `merget-pr` skill, "Writing to Merget on the pull request"; the setting is the `merget-operate` skill's). Where the schema does not list the key, the one change Merget pushes in Agent mode is that conflict repair, and it changes no code because someone asks it to.
 
 Merging stays the human's, on GitHub: there is no `land` in Agent mode, and no queue to read (the `merget-operate` skill, "Repositories in Agent mode"). `merget_docs` with `page: "agent-mode"` has Merget's own page; if the page is unknown, use the words here.
 
