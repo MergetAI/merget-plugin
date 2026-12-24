@@ -183,6 +183,19 @@ pull request, in both modes.
   A layer of a GitHub stack, and a pull request whose base is not the
   repository's target branch, in place of "a pull request that is part of
   a stack".
+- **merget-operate: what `agent.fix.conflicts: propose` leaves to a
+  person.** Merget does not push such a repair on its own. Where a Merget
+  offers the approval (the pull request's page in Merget, or a
+  `Merget / Proposal` check on GitHub), a person who can push can approve
+  that exact change, and Merget then pushes it; otherwise the conflict is
+  resolved on the branch. The agent says so before anyone resolves a
+  `needs_input` review by hand, and approves nothing itself. Where
+  `tools/list` gives `merget_queue_action` an action that decides a
+  prepared change, its description rules, and nothing is decided without
+  the user's yes to exactly the diff they were shown.
+- **merget-operate: Merget's answers on GitHub are not in a conflict
+  review's `messages`.** A `github` message is a person's; what Merget
+  answered there is read on the pull request.
 
 ## 0.11.0 — 2026-12-20
 
