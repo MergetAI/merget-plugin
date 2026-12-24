@@ -126,6 +126,7 @@ Whatever this agent's permissions, even when the user is the owner: no tool take
   - organization-wide validation secrets (Settings › GitHub › Organization secrets);
   - turning strict protection off on a target branch (**Turn off strict**);
 - stopping Merget on one pull request of a repository in Agent mode: a person who can push to the repository mentions Merget in a comment on the pull request with the word `stop`, and `resume` lifts it. While the stop stands, Merget pushes nothing to that pull request's branch and writes no conflict comment there; its reviews and answers go on. No Merget tool does this. A comment posted through the user's GitHub account is a command in their name: post one only on the user's word (the `merget-pr` skill, "Writing to Merget on the pull request");
+- what a person does on a pull request's page in Merget, where this Merget has one (the `Merget / Review` check's details link opens it): asking for a review or for a fix there, deciding a change Merget prepared and did not push, dismissing an issue of Merget's review. Each is taken from a person signed in to Merget who can push to the repository now; no tool here takes one;
 - the owner role itself: no agent makes anyone an owner, is made one, or transfers the role;
 - deleting an organization or an account (Settings › Danger zone);
 - every agent-access control: the organization's agent switch and permission cap, a repository's agent access, this agent's own permissions (Settings › Agents; a repository's settings drawer);
