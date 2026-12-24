@@ -145,7 +145,7 @@ change: say what it does and get the user's yes first.
 |-----|------|------|
 | `agent.review` | `on` \| `off` | whether Merget reviews the repository's pull requests (default `on`). `off`: no review runs and no `Merget / Review` check is written. Read in Queue mode and in Agent mode |
 | `agent.comments` | `all` \| `mentions` \| `off` | which comments Merget writes on GitHub (default `all`: review comments, answers to questions and the conflict comment). `mentions`: answers to questions and the conflict comment; a review's issues stay in its check. `off`: a review's issues stay in its check, a question asked on GitHub is not stored and gets no answer, and Merget creates no conflict comment on a pull request. Under every value Merget still answers a command written to it (`stop`, `resume`, a `review` it does not take) with one fixed sentence, edits a conflict comment it already wrote, and writes the `Merget / Review` check. Read in both modes |
-| `agent.fix.conflicts` | `auto` \| `propose` \| `off` | Agent mode: what Merget does with a conflict repair it verified (default `auto`: push it to the pull request's branch). `propose`: Merget shows it in the pull request's conflict reviews, as `needs_input`, and never pushes it; a person resolves the conflict on the branch. `off`: Merget computes no repair, and the conflict is resolved on the branch |
+| `agent.fix.conflicts` | `auto` \| `propose` \| `off` | Agent mode: what Merget does with a conflict repair it verified (default `auto`: push it to the pull request's branch). `propose`: Merget shows it in the pull request's conflict reviews, as `needs_input`, and does not push it on its own. Where this Merget offers the approval (on the pull request's page in Merget, or on GitHub where a `Merget / Proposal` check stands on the head), a person who can push can approve that exact change, and Merget then pushes it if the branch and that person's permission still stand; otherwise, or if they prefer, a person resolves the conflict on the branch. The approval is a person's (SKILL.md, "Human-only"). `off`: Merget computes no repair, and the conflict is resolved on the branch |
 | `agent.fix.review` | `on_request` \| `off` | Agent mode: whether Merget takes a fix request for an issue of its review (default `on_request`: someone who can push asks under one of Merget's review comments, and Merget may push one commit to the pull request's branch; the `merget-pr` skill, "Writing to Merget on the pull request"). `off`: a `fix` asked for in the repository is refused, one that waits is dropped, and a fix Merget prepared is neither approved nor pushed. A Merget that does not list this key takes no fix request at all |
 
 A value outside a key's list is refused as an invalid policy. Reset one
@@ -194,7 +194,7 @@ Merget's own build with a recipe (replaces any stored `validation`):
 {"repo": "acme/web", "policy": {"validation": {"Recipe": {"ecosystem": "node", "cwd": ".", "setup": ["npm ci"], "build": "npm run build", "test": "npm test"}}}}
 ```
 
-Conflict repairs shown and never pushed, on a repository in Agent mode,
+Conflict repairs shown and not pushed without a person's approval, on a repository in Agent mode,
 other `agent` keys untouched (only where `policy_schema` lists
 `agent.fix.conflicts`):
 
