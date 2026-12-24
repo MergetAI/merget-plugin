@@ -173,6 +173,16 @@ pull request, in both modes.
   `move_preview`, `jump_preview` and others): the agent reads its
   description in `tools/list` and gets the user's yes before any of them
   that writes, pushes or merges.
+- **merget-operate: human-only on a pull request's page in Merget.**
+  Asking for a review or a fix there, deciding a change Merget prepared
+  and did not push, and dismissing an issue of its review are a signed-in
+  person's who can push. `references/tools.md` says when a Queue fix may
+  be called protected: a current review whose `protected` is true, while
+  `queue_enforcement.resolution_protection.status` reads `verified`.
+- **merget-setup: which branches Merget never writes to in Agent mode.**
+  A layer of a GitHub stack, and a pull request whose base is not the
+  repository's target branch, in place of "a pull request that is part of
+  a stack".
 
 ## 0.11.0 — 2026-12-20
 
