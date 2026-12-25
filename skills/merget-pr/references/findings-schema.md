@@ -15,7 +15,7 @@ served by `api_version: "2026-09"`.
 | Field | Type | Meaning |
 |-------|------|---------|
 | `api_version` | string | `"2026-09"` |
-| `repo` | object | `{id, full_name, mode, target_branch}`; `mode` is `queue`, or `advisory` \| `autonomous` on a repository Merget has not moved from those retired modes yet |
+| `repo` | object | `{id, full_name, mode, target_branch}`; `mode` is `queue` or `agent`, or `advisory` \| `autonomous` on a repository Merget has not moved from those retired modes yet. Under `agent` nothing in this document is enforced, and it may hold no run ([`verdict.status`](#verdictstatus)) |
 | `pull_request` | object \| null | `{number, title, author_login, head_sha, base_ref, draft, state, url}`; null for a run that was not about a PR |
 | `run` | object \| null | the run the findings come from (below); null when no run has completed |
 | `verdict` | object | `{status, blocking_count, warning_count, advisory_count, shadowed_count, conflict_count, would_block_in_queue_mode}`; once Merget serves the review reading, also `review_count` (absent when zero) and `inherited` (absent when empty), below |
@@ -55,6 +55,14 @@ served by `api_version: "2026-09"`.
 | `conflicts` | once Merget serves it: run succeeded, mode `advisory` (nothing enforced), and git could not merge the PR into what it will meet — the target, or the target with the PRs queued ahead of it — because a textual conflict Merget did not resolve stands, or the run itself ended `conflicts` (`run.outcome`). Each conflict finding's `message` says what it is with: only one with the target shows on GitHub now. It wins over the findings, which are still counted, and is never `clean`; in mode `queue`/`autonomous` the same PR reads `blocked`, or `waiting` while the queue says why it waits |
 | `clean` | run succeeded, every count except `suppressed` and `conflict` is zero (`review` included), and `unresolved_conflict` is zero: a conflict Merget resolved is part of its fix, or, where the run's held entry for that path has rung person, of a resolution submitted to Merget for merge time |
 | `advisory` | run succeeded, nothing enforced: mode `advisory` (then `would_block_in_queue_mode = blocking_count > 0`; a blocking finding leaves it `advisory` where it holds only over pull requests ahead that have not merged, or on a run recorded before Merget blocked in advisory mode), or an enforcing mode with only warnings/advisories left. A run with review findings and nothing else is `advisory`, never `clean` |
+
+Mode `agent`: the rows above are keyed by the enforcing modes
+(`queue`/`autonomous`) and by `advisory`; `agent` is neither. In Agent mode
+Merget does no queue work for a pull request, so the status may read
+`pending` for as long as the repository stays in that mode: it is not a
+verdict to wait for. Whatever status the document carries there, Merget
+enforces nothing: it orders no pull requests, holds none back and never
+merges (SKILL.md, "Repositories in Agent mode").
 
 ## `findings[]`
 
