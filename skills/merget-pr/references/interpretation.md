@@ -50,6 +50,17 @@ per entry: "It also inherits N break(s) from #P (`<example>`) — reported on
 Always name the head that was analysed (`run.head_sha`) and say whether it
 is the PR's current head (`run.stale`).
 
+### A repository in Agent mode
+
+When `repo.mode` is `agent`, the rows above are not the sentence. Merget
+orders no pull requests there, holds none back and never merges, so no
+status is a gate (SKILL.md, "Repositories in Agent mode"):
+
+| `verdict.status` | Say |
+|------------------|-----|
+| `pending` | "This repository is in Agent mode: Merget does not gate merges here, and there is no verdict to wait for." Then what the pull request's conflict reviews say (the `merget-operate` skill), and that merging is the user's, on GitHub. Never "waiting for Merget", and never "No completed run yet" as if one were coming. |
+| any other | "Merget does not gate merges on this repository; this is what it found: …" Then the findings as the document gives them, with the head that was analysed. Never "blocked", "held", "queued" or "would block". |
+
 ### Conflicts
 
 A conflict finding (`class: conflict`) is a file git could not merge, and
@@ -142,8 +153,15 @@ comparison.
 
 > Nothing blocks on head `8d01be4f` (current), but this pull request breaks one thing against its predicted base: `order_service.py:88` still calls `get_user`, which this pull request renames (review finding `broken-reference`). Update the call or keep the old name, on this branch. It also inherits one break from #7, ahead in the queue — reported on #7's review and not counted here.
 
+**Repository in Agent mode** (`repo.mode: agent`, `verdict.status: pending`, no run; the pull request's conflict reviews hold one review with `status: "pushed"` and a `commit`)
+
+> This repository is in Agent mode, so Merget does not order or gate merges here, and there is no verdict to wait for. Its conflict reviews show that Merget pushed a repair commit, `4be19c2`, to this branch, which conflicted with `main`. I fetched the branch before looking further; do not force-push over that commit. Read the commit and its checks before you merge. Merging is yours, on GitHub.
+
 ## Wording to avoid
 
+- "queued", "ranked", "held", "blocked" or "ready to land" for a pull request of a repository in Agent mode → "Merget runs no queue here; merging is yours, on GitHub".
+- "waiting for Merget's verdict" when `repo.mode` is `agent` → there is none to wait for; read the conflict reviews.
+- "Merget's review approved it", or "reviewed" on the strength of "No issues found" alone → the review never approves, and its check's coverage block says what was read.
 - "blocked" for an advisory repository → "would block in queue mode" (unless `verdict.status` is `blocked`: a blocking finding breaks the merge into the target as it is).
 - "Layer 2 blocks" or "critical interference" for an `advisory` finding → "advisory interaction" (a Layer-2 finding blocks only as `class: blocking`).
 - "no findings" when `verdict.status` is `pending`, `failed` or `superseded` → say which state it is.

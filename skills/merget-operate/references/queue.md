@@ -1,5 +1,9 @@
 # Queue actions: the plan, the offer, merge anyway, a failed batch, conflicts for merge time
 
+This file is about repositories in Queue mode. A repository in Agent mode
+has no queue: read "Repositories in Agent mode" in SKILL.md before anything
+here, and call none of the queue's actions on it.
+
 `merget_queue_action {repo, action, …}` does what the queue page's buttons do,
 through the same route bodies, so an agent and a person meet the same checks
 and the same refusals. Every action needs `merget:queue.write`, the
@@ -20,9 +24,9 @@ sentence when its next landing comes up instead of being pushed
 goes on preparing, testing and batching, so the queue is ready the moment
 merges resume. A landing already pushing when the pause begins completes.
 
-Advisory and Autonomous modes are retired: Merget runs every repository in
-Queue mode. Where a row below names `advisory` or `autonomous`, it is about
-a repository still stored in one, until Merget moves it to Queue mode.
+Advisory and Autonomous modes are retired. Where a row below names
+`advisory` or `autonomous`, it is about a repository still stored in one,
+until Merget moves it to Queue mode.
 
 ## Reading the plan first
 
@@ -77,6 +81,16 @@ within a budget ([tools.md](tools.md)).
 | `withdraw_amendment` | `amendment_id` | any | `{withdrawn: true, amendment, rerun: {requested, job_id}}`; `{withdrawn: false, already: true, amendment}` when it was withdrawn before; a fix or a resolution | below |
 | `resolve` | `number`, `base_commit`, `patch`, `reason` | queue, autonomous | `{submitted: true, amendment, job_id}`; `{submitted: false, already: true, amendment}` for the same patch against the same commit while it stands | [below](#refusals-of-resolve) |
 
+On a repository in Agent mode the actions whose Modes column reads `queue,
+autonomous` are refused, each 409 with `mode: "agent"`: `land` with
+`land_not_applicable`, `hold` with `hold_not_applicable`, `skip_blocked`
+with `skip_not_applicable`, `amend` and `resolve` with
+`amendment_not_applicable` (after `amendments_disabled`, where
+`batch.amendments` is off). The message may still name a retired mode;
+`mode` says which mode the repository is in. Do not call them there: pull
+requests are merged on GitHub by the user, and a conflict is resolved on
+the pull request's branch (SKILL.md, "Repositories in Agent mode").
+
 A hold keeps a pull request out of every landing — including a standing land
 request that covered it, which is voided — until someone releases it or its
 author pushes. `skip_blocked` holds only what was observed unable to land and
@@ -128,7 +142,7 @@ Refusals, all 409 unless noted:
 
 | `code` | Means | Do |
 |--------|-------|----|
-| `land_not_applicable` | the repository takes no such request: it is still stored in a retired mode (Advisory batches nothing; Autonomous lands a green batch itself, and "Land it now" only one GitHub refused to merge), or `why` names what this request cannot do | read the plan again; a retired mode is moved to Queue mode by Merget, or sooner on the user's yes (`merget_repo_update {repo, mode: "queue"}`) |
+| `land_not_applicable` | the repository takes no such request: it is in Agent mode (`mode: "agent"`), where Merget merges nothing; or it is still stored in a retired mode (Advisory batches nothing; Autonomous lands a green batch itself, and "Land it now" only one GitHub refused to merge); or `why` names what this request cannot do | in Agent mode tell the user that merging is theirs, on GitHub, and stop (SKILL.md, "Repositories in Agent mode"); otherwise read the plan again; a retired mode is moved to Queue mode by Merget, or sooner on the user's yes (`merget_repo_update {repo, mode: "queue"}`) |
 | `queue_paused` (`paused_by`, `pause_reason`) | the queue is paused: in Queue mode a pause stops every merge Merget makes, so no `land` is taken until someone resumes (merge anyway reads `override_unavailable`, its `why` the same sentence) | tell the user who paused it and why (`paused`); people can still merge in GitHub; resuming is an owner's, with **Resume merges** in the dashboard |
 | `batch_not_green`, `batch_not_current`, `batch_partly_landed` | the batch is not one a request may take now | read the plan again |
 | `land_already_requested` | one request stands already | show it (`land_authorization`); `cancel_land` only if the user asks |
@@ -253,7 +267,7 @@ the fix may be a colleague's.
 | `code` | Means | Do |
 |--------|-------|----|
 | `amendment_unenforced` (409, `enforcement`) | GitHub does not require the Merget check on the target branch, or Merget has not verified that in the last ten minutes | push the fix to the branch |
-| `amendments_disabled` (409, `setting`), `amendment_not_applicable` (409, `mode`) | the repository's **Accept fixes and conflict resolutions submitted to Merget** setting (`batch.amendments`) is off, or it is in advisory mode | push the fix to the branch |
+| `amendments_disabled` (409, `setting`), `amendment_not_applicable` (409, `mode`) | the repository's **Accept fixes and conflict resolutions submitted to Merget** setting (`batch.amendments`) is off, or it is not in Queue mode (`mode`: `agent`, or the retired `advisory`) | push the fix to the branch |
 | `batch_not_amendable` (409, `reason`) | the batch takes no fix now: `live` (still in CI), `landed` (a fix now goes to the target branch), `not_red`, `inherited_failure` (the failure came from another batch), `unjudged` or `no_commit` | wait for its CI, or fix the batch the failure came from |
 | `amendment_exists` (409, `amendment_id`, `by`, `status`) | another fix stands for the pull request | show it; `withdraw_amendment` only on the user's yes, then submit again |
 | `base_commit_not_in_batch` (409, `accepted`, `batch_commit`), `base_commit_before_member` (409, `number`), `not_a_member` (409, `members`) | `base_commit` is not a commit the batch tested (`accepted` lists them), it comes before `number` joined the batch, or `number` is not in the batch | use a commit and a pull request of the batch |
@@ -448,7 +462,7 @@ it was refused or dropped.
 
 | `code` | Means | Do |
 |--------|-------|----|
-| `amendments_disabled` (409, `setting`), `amendment_not_applicable` (409, `mode`) | the repository's `batch.amendments` setting is off, or it is in advisory mode | resolve the conflicts on the branch |
+| `amendments_disabled` (409, `setting`), `amendment_not_applicable` (409, `mode`) | the repository's `batch.amendments` setting is off, or it is not in Queue mode (`mode`: `agent`, or the retired `advisory`) | resolve the conflicts on the branch |
 | `amendment_unenforced` (409, `enforcement`) | GitHub does not require the Merget check on the target branch, or Merget has not verified that in the last ten minutes | resolve on the branch, or a GitHub admin requires the check in the branch's protection |
 | `not_handed_off` (409, `pr`, `reason`) | the hand-off offers no resolution now: `reason` is the offer's ([above](#the-offer-handoffresolve)), or `no_handoff` when nothing of the hand-off is the person's to resolve | read the hand-off again; resolve on the branch |
 | `stale_resolution_base` (409, `base_commit`, `ref`) | the queue moved: the hand-off now offers another R0 | read the hand-off again, then carry the resolution over to the new commit ([above](#resolve)): `git apply --3way` of the earlier patch, resolve what remains, write the patch again, confirm again and submit |
