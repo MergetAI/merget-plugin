@@ -124,11 +124,14 @@ action.
 - **Checks before a Merge.** An ordinary Merge, a code's included, lands a
   member only once its own PR checks and its batch's CI, optional jobs
   included, have passed; only the dashboard's Merge anyways, a person's
-  choice on Merget's queue page, skips that wait. The skill says so
-  wherever it says when a Merge lands (the plan's `bypassed_checks`
-  included): `lands_now` is what has passed, `merge_after_ci` is "Merge N
-  PRs when checks pass", and `not_encouraged` marks CI on a batch that
-  requires no check, which Merget waits for all the same. A failed check
+  choice on Merget's queue page, lets them merge in order without waiting
+  for their PR checks or their batch's optional checks, failed or still
+  pending, while required batch checks and GitHub's branch protections
+  still apply. The skill says so wherever it says when a Merge lands (the
+  plan's `bypassed_checks` included): `lands_now` is what has passed,
+  `merge_after_ci` is "Merge N PRs when checks pass", and `not_encouraged`
+  marks CI on a batch that requires no check, which Merget waits for all
+  the same. A failed check
   reads `waiting` `checks_failed` (`checks_failed`, with `holds`), no code
   lands it (409 `checks_failed`, whatever is sent beside the code), and
   the agent names Merge anyways only where `merge_anyway_available` is
@@ -137,17 +140,21 @@ action.
   `checks_failed.holds` what waits for a check that failed since. A red
   batch ends a request only where it covers it, as "Following a request"
   says; `authorization.skip_optional_ci` marks a request asked with Merge
-  anyways. The retired `ci_running_not_required` and the code's
-  `landing_not_proven` advice are gone.
+  anyways.
 - **Batch CI that did not run.** `batch_ci_unavailable` and its
   `ci_unavailable` (`checks_on_head`, `fallback`) say what is left; the
   plan's `ci_absent` and `merget_queue_action` `retry_batch_ci` (Retry
-  batch CI, which merges nothing) are named.
+  batch CI, which merges nothing) are named. An ordinary Merge already
+  asked is never landed without batch CI: Merget voids it where the pull
+  request needs CI on its own commit, and holds it while it cannot read
+  the target's protection.
 - **Merges made on GitHub.** A proposal's `last_change` says what merged
-  outside the queue and what became of each request; an ordinary standing
-  request is rebased onto the new target branch and its batches tested
-  again, while one asked with Merge anyways, or a Merge anyway over a red
-  batch, ends.
+  outside the queue (`kind` `external_merge` for a merge on GitHub, or
+  `merge_now` for Merget's Merge now, `by` naming who asked; `event_id`
+  the queue event of the merge) and what became of each request; an
+  ordinary standing request is rebased onto the new target branch and its
+  batches tested again, while one asked with Merge anyways, or a Merge
+  anyway over a red batch, ends.
 - **The GitHub check and comment.** The pull request's **Merget** check
   and Merget's comment show the same merge with a dashboard link, a
   person's step; the agent lands the code. The findings document's next

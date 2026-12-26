@@ -128,7 +128,7 @@ its place, cut through `number` when it is given and still offered. 404
 | `authorization` | with `merge_requested`: the standing request, `{id, by, surface, state, skip_optional_ci}`, `skip_optional_ci` true for one a person asked with Merge anyways |
 | `blocked_by` | with `waiting_for_review` or `needs_intervention`: what needs a person, as the queue's attention list writes it; empty where `hold` says it |
 | `ci_unavailable` | with `batch_ci_unavailable`: `{checks_on_head, fallback}`, the checks GitHub showed on the pull request's head (Merget's own left out) and `update_branch_then_merge_on_github` or null; null in every other state |
-| `last_change` | the newest merge into the queue's branch that Merget did not make through the queue, else null: `{kind, merged, ahead_of, merge_commit, at, by, requests}`, `kind` `external_merge` for one merged on GitHub, `ahead_of` the pull request it jumped, `requests` what it did to the queue's merge requests (`{authorization_id, outcome, reason, remaining}`, `outcome` `rebased` or `cancelled`). It only says why the order moved: the state and what lands when already read the new order. Tell the user what merged, and read the proposal again before asking for a yes |
+| `last_change` | the newest merge into the queue's branch that Merget did not make through the queue, else null: `{kind, event_id, merged, ahead_of, merge_commit, at, by, requests}`, `kind` `external_merge` for one merged on GitHub (`by` who merged it) or `merge_now` for Merget's Merge now (`by` who asked for it), `event_id` the queue event of the merge and `at` when it was written, `ahead_of` the pull request it jumped (null for a Merge now), `requests` what it did to the queue's merge requests (`{authorization_id, outcome, reason, remaining}`, `outcome` `rebased` or `cancelled`). It only says why the order moved: the state and what lands when already read the new order. Tell the user what merged, and read the proposal again before asking for a yes |
 | `changes_to_review` | in merge order, each member Merget itself changed (the conflicts it resolved, the repairs it made): `{number, run_id, tree, conflicts, repairs, warning, unavailable}`, `warning` set when the resolution may omit an author's work, `unavailable` when no complete preview exists. The state is unchanged and a merge never waits on them: name them to the user, who reads the changes in each one's run |
 | `links` | `merge`: the dashboard's confirmation link for this proposal while its state offers a Merge, else null; `queue`: the queue's page |
 
@@ -142,7 +142,7 @@ its place, cut through `number` when it is given and still offered. 404
 | `merge_requested` | a request already covers it (`authorization`) | who asked, and what it lands as it reads now; follow it by the code it was made with, or in the plan's `land_authorization` whose `id` is `authorization.id` ([following a request](#following-a-request)) |
 | `waiting_for_review` | not offered: changes were requested, or a commit awaits approval (`blocked_by`, or `hold`) | what review it waits for |
 | `needs_intervention` | not offered: something needs a person first (`blocked_by`: conflicts, findings, a failing check, a red target branch, …; or `hold`) | what, and how it is fixed |
-| `batch_ci_unavailable` | not offered: batch CI did not run on Merget's branch, so Merget composes no batch for the pull request and offers no Merge, nor Merge anyways (`ci_unavailable`) | that batch CI did not run there and which checks did; with `fallback`, that under strict protection the branch is updated, then merged on GitHub once its checks pass; while the plan's `ci_absent` is set, `retry_batch_ci` asks Merget to try a batch again |
+| `batch_ci_unavailable` | not offered: batch CI did not run on Merget's branch, so Merget composes no batch for the pull request and offers no Merge, nor Merge anyways (`ci_unavailable`). An ordinary Merge already asked is never landed without batch CI: Merget voids it where the pull request needs CI on its own commit (strict protection), and holds it while it cannot read the target's protection, until it can: voided then if the target is strict, otherwise merged one pull request at a time on its own checks through GitHub's merge API | that batch CI did not run there and which checks did; with `fallback`, that under strict protection the branch is updated, then merged on GitHub once its checks pass; while the plan's `ci_absent` is set, `retry_batch_ci` asks Merget to try a batch again; a Merge already asked is voided or held as this says (the plan's `land_authorization`) |
 | `waiting` | not offered now, for the reason in `waiting`, or in `hold` when one is set | why; there is nothing to land. `checks_failed`: the check has to pass (re-run or fix it); Merge anyways on Merget's queue page (`links.queue`) only where `merge_anyway_available` is true |
 | `final` | the pull request is merged or closed | that it is |
 
@@ -312,10 +312,12 @@ lane when absent) and its `commit_sha`, whole.
 
 **Merge anyways** is not an action here: it is a person's choice on
 Merget's queue page, which lets a request land without waiting for the
-members' PR checks and their batches' optional CI. No code carries it and
-this tool never asks it. Point the user to it only where the proposal's
-`merge_anyway_available` (or `checks_failed.merge_anyway_available`) is
-true; a request asked with it reads `authorization.skip_optional_ci: true`.
+members' PR checks and their batches' optional CI, failed or still
+pending; required batch checks and GitHub's branch protections still
+apply. No code carries it and this tool never asks it. Point the user to
+it only where the proposal's `merge_anyway_available` (or
+`checks_failed.merge_anyway_available`) is true; a request asked with it
+reads `authorization.skip_optional_ci: true`.
 
 **Merge anyway.** `override: true`, with `batch_id` or else the one red
 batch on offer: lands a batch Merget certified although required CI **failed**
