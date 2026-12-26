@@ -34,14 +34,15 @@ a repository still stored in one, until Merget moves it to Queue mode.
 | Field | Meaning |
 |-------|---------|
 | `items[]` | the plan's entries in rank order: `number`, `title`, `head_sha`, `rank`, `analysis_state`, `preparation_state`, `merge_eligibility`, `blockers`, `findings`, `checks`, `reviews`, `predicted_base`, `landing`, … |
-| `items[].landing` | present while something can land now: `{tier, batch_id?, position?, eta_secs?, bypassed_checks}`. `batch`: in the green batch the plan lands through, or in a green batch chained behind it that lands by the same push. `next`: in a batch still in CI behind those (or green behind one that is), or in the plan's own batch while it still tests: a request covering that batch whole lands it once its CI passes, with no second click (about `eta_secs` later; `batch_id` names the batch). `sequence`: ready behind them in no batch yet, landing in a follow-up batch once that passes CI (about `eta_secs` later). `lane`: in the green passing lane. `held`: held back by a person. `position` is the 1-based place in the offer; `bypassed_checks` are failing checks the target does not require, never a gate. |
+| `items[].landing` | present while something can land now: `{tier, batch_id?, position?, eta_secs?, bypassed_checks}`. `batch`: in the green batch the plan lands through, or in a green batch chained behind it that lands by the same push. `next`: in a batch still in CI behind those (or green behind one that is), or in the plan's own batch while it still tests: a request covering that batch whole lands it once its CI passes, with no second click (about `eta_secs` later; `batch_id` names the batch). `sequence`: ready behind them in no batch yet, landing in a follow-up batch once that passes CI (about `eta_secs` later). `lane`: in the green passing lane. `held`: held back by a person. `position` is the 1-based place in the offer; `bypassed_checks` are failing checks the target does not require. Whatever the tier, an ordinary Merge lands a member only once its own PR checks and its batch's CI, optional jobs included, have passed, so it does not land over those checks either ([Merge proposals](#merge-proposals)). |
 | `items[].queue_break` | present while a batch in the queue failed CI because of this pull request: `{batch_id, commit_sha, checks, absent_on_base, run_url, prompt}` ([When a batch fails](#when-a-batch-fails)) |
 | `items[].handoff` | what the entry's current run leaves to a person: `status` (`{t}`: `needs_you`, `waiting_on` with `prs`, `merget_retry`, `none`), `items` (the files), …; with `resolve`, the offer to resolve its conflicts for merge time, where the repository takes resolutions ([When conflicts need the user](#when-conflicts-need-the-user)) |
 | `items[].wait` | what the entry waits for, by cause, in one sentence: `{code, sentence, batch_id?, failing_checks?, green_ci?}` — the batch it rides being certified, under CI, green or landing, no batch slot for it, its re-validation, its preparation, its turn, or a requirement GitHub enforces; absent where its state says it in words of its own |
 | `resolutions` | every resolution submitted to Merget for merge time that stands in the repository (`proposed`, `certifying`, `accepted`, `retest_failed`), newest first; `[]` when none |
 | `paused` | `{at, by, reason, stops_merges}` or null |
 | `billing_hold` | while Merget starts no work in the organization, else null. On the Merget plan `{reason: "subscription_inactive", plan: "seat", settings_path}`: the organization is without an active subscription, grace period or exemption (the free trial not started, or the trial or the subscription ended), and `retry` and `skip_blocked` are refused 402 `subscription_inactive`, whose `message` says what an owner does. On a credit plan (Free, Team, Enterprise), once the organization has used its monthly credits, `{reason, plan, period, since, settings_path}` (`reason` `credit_cap` or `allowance_exhausted`), and they are refused 402 `credits_exhausted`. Either way landings continue, and lifting it is an owner's, under Settings › Billing (on the Merget plan: starting the free trial while it is available, or else subscribing) |
-| `current_batch`, `inflight_batches`, `batches`, `passing_lane` | the batches in CI and the live passing lane |
+| `current_batch`, `inflight_batches`, `batches`, `passing_lane` | the batches in CI and the live passing lane. A batch Merget is about to end (a retired queue's, one with no member still open, one holding a member whose queue membership changed) is left out of `batches`, with the batches tested behind it, and the chain in `inflight_batches` stops before it |
+| `ci_absent` | while batching is capped at one pull request because batch CI did not run on Merget's branches: `{since, required, episode, revision, retry}`, `retry` the retry of batch CI under way, else the newest, else null (`{state, trigger, batch_id, by}`, `state` `pending`, `running`, `ci_ran`, `ci_absent`, `superseded` or `cleared`). Null while no such cap stands. Merget tries a batch again once a change on the target makes CI run there, on `retry_batch_ci` ([Actions](#actions)), or else after 24 hours |
 | `batch_summary` | what the batches in flight are doing: `{state, batches, members, green, sentence, …}`, `state` one of `preparing`, `testing`, `awaiting_merge`, `land_blocked`, `green`, `merging`, `merging_anyway`, `failed`; null while no batch is live |
 | `batches[]` | each batch: `id`, `state`, `members`, `member_commits` (each member's `{number, head_sha, commit_sha}`, where it entered the batch, with `person_resolution` when it carries a resolution submitted for merge time, [below](#how-a-resolution-shows)), `commit_sha`, `ci`, `breakage`, `amendments` (the fixes submitted to Merget for it or carried by one of its pull requests, without their diffs) and `amendable` — the row `merget_batch` and the `batches` view serve too ([When a batch fails](#when-a-batch-fails)) |
 | `amendments_enabled` | whether the repository takes fixes and resolutions submitted to Merget: queue or autonomous mode, with its **Accept fixes and conflict resolutions submitted to Merget** setting (`batch.amendments`) on |
@@ -81,6 +82,7 @@ within a budget ([tools.md](tools.md)).
 | `amend` | `batch_id`, `base_commit`, `patch`, `reason`, `number?` | queue, autonomous | `{submitted: true, amendment, job_id}`; `{submitted: false, already: true, amendment}` for the same patch against the same commit while it stands | below |
 | `withdraw_amendment` | `amendment_id` | any | `{withdrawn: true, amendment, rerun: {requested, job_id}}`; `{withdrawn: false, already: true, amendment}` when it was withdrawn before; a fix or a resolution | below |
 | `resolve` | `number`, `base_commit`, `patch`, `reason` | queue, autonomous | `{submitted: true, amendment, job_id}`; `{submitted: false, already: true, amendment}` for the same patch against the same commit while it stands | [below](#refusals-of-resolve) |
+| `retry_batch_ci` | `branch` (optional) | queue | `{retry, already}`: one ordinary batch to learn whether CI runs on Merget's branches now, while `ci_absent` caps batching at one; it merges nothing. `already: true` when a retry of that cap already stands | 409 `ci_not_absent` (no such cap stands: none, or strict protection's); 404 `queue_not_found`; 402 `subscription_inactive`, `credits_exhausted` |
 
 A hold keeps a pull request out of every landing — including a standing land
 request that covered it, which is voided — until someone releases it or its
@@ -107,53 +109,90 @@ its place, cut through `number` when it is given and still offered. 404
 
 | Field | Meaning |
 |-------|---------|
-| `code` | six characters (digits and capitals without `I`, `L`, `O`, `U`), what `land` takes as `proposal`; null when nothing is offered for the pull request. A code is never reused, and it is no permission: every `land` checks the user and the queue again |
-| `state` | [below](#proposal-states); `waiting` gives the reason with `state` `waiting`: `paused`, `behind_request` (another request stands and does not cover it), `lane` (in a passing lane that does not lead the queue, which proposals leave out; a green lane that leads it is offered like a batch), `not_offered`, `not_queued`, `queue_retired` |
+| `code` | six characters (digits and capitals without `I`, `L`, `O`, `U`), what `land` takes as `proposal`; null when the pull request is in no offer. A state that offers no Merge may still carry one (`waiting` `checks_failed`, a `hold`): the state says whether a Merge is offered. A code is never reused, and it is no permission: every `land` checks the user and the queue again |
+| `state` | [below](#proposal-states); `waiting` gives the reason with `state` `waiting`: `paused`, `behind_request` (another request stands and does not cover it), `lane` (in a passing lane that does not lead the queue, which proposals leave out; a green lane that leads it is offered like a batch), `not_offered`, `not_queued` (also a pull request removed from the queue), `target_write_pending` (a write to the target branch is under way, a manual merge included), `queue_retired`, `checks_failed` |
+| `checks_failed` | with `waiting` `checks_failed`: the first failed check in merge order, `{number, check, on, batch_id, merge_anyway_available, holds}`, `on` `pr` (the pull request's own check) or `batch` (its batch's CI, an optional job included), `check` null when none is named, `holds` the members that do not land until it passes (for a selection, all of them). Beside `merge_requested`: a check that failed since the request was made, `holds` the members it holds back ([following a request](#following-a-request)). Null otherwise |
+| `merge_anyway_available` | true where Merget's queue page offers **Merge anyways** for this selection: a person's choice there, which lands without waiting for the members' PR checks and their batches' optional CI. No code carries it and no tool asks it; name it only while this is true. False with nothing to merge anyway (`ready`), while a request stands, and where Merget holds a batch of the selection because CI confirmed a break at a line Merget flagged: Merge anyways is held there too, and only Merge anyway on the red batch lands over it |
+| `hold` | when the queue offers no Merge because branch protection holds it or a write to the target is under way: `{disposition, code, actor, action}`, with `member` when the next action names a pull request. It decides the state: a reviewer's to act `waiting_for_review`, a person's on a blocked or needs-action hold `needs_intervention`, a write under way `waiting` `target_write_pending`, any other `waiting` `not_offered`. A hold changes no code |
 | `pr_number`, `exact`, `queue`, `target_branch` | what was asked; the queue (`{id, kind, branch}`, `kind` `trunk`, `branch` or `nested`) and the branch it merges into |
-| `count`, `members[]` | how many, and which in merge order: `{number, title, head_sha, certified_tree, tier, batch_id, stack_parent, shared_with}`, `tier` as the plan's `landing.tier` (`batch`, `next`, `sequence`), `shared_with` the other open pull requests at the same head. Read by `code` while its request stands (`merge_requested`) or after it landed (`final`), the members are the request's: `tier`, `batch_id` and `stack_parent` are null and `shared_with` is empty, and so are `batches`, `lands_now`, `lands_after_batch` and `lands_after_ci`; `ci` is null |
-| `lands_now` | the members the request merges at once |
-| `lands_after_batch` | green, merged once the batch ahead of them has merged (GitHub's merge API merges one batch at a time) |
-| `lands_after_ci` | merged once a batch's CI passes, by the same request with no second yes; a red batch ends the request |
+| `count`, `members[]` | how many, and which in merge order: `{number, title, head_sha, certified_tree, tier, batch_id, stack_parent, shared_with}`, `tier` as the plan's `landing.tier` (`batch`, `next`, `sequence`), `shared_with` the other open pull requests at the same head. Read by `code` while its request stands (`merge_requested`) or after it landed (`final`), the members are the request's: `tier`, `batch_id` and `stack_parent` are null and `shared_with` is empty, `batches` and `lands_after_batch` are empty and `ci` is null; beside `merge_requested`, `lands_now`, `lands_after_ci`, `landed` and `checks_failed` read the request ([following a request](#following-a-request)) |
+| `lands_now` | the members one Merge lands at once: each in a green batch whose CI passed, optional jobs included, with its own PR checks passed; exactly what a land of this selection records as `lands_now`. Empty under `waiting` `checks_failed` |
+| `lands_after_batch` | green and checked, merged once the batch ahead of them has merged (GitHub's merge API merges one batch at a time) |
+| `lands_after_ci` | merged as their checks pass (their PR checks still running, their batch's CI running or not reported, or no green batch yet), by the same request with no second yes |
+| `landed` | beside `merge_requested` only: the members that have merged already, each also in `lands_now`; `[]` while none has |
 | `batches[]` | each batch the selection lands through: `{id, commit_sha, tree_sha, state, tier, required_ci, ci}`, `commit_sha` and `tree_sha` null while it is still being composed; `ci` is the batch's CI reading, `{finished, outcome, running, failing, cancelled, …}`, each list of checks `{name, required, details_url, …}` |
 | `ci` | the same over every batch, check names only: `finished` only when all have; `outcome` the worst of `failed`, `failed_on_trunk`, `cancelled`, `pending`, `unrecorded`, `set_aside`, `proven_on_head`, `no_ci`, `merget_only`, `passed`, in that order |
-| `required_ci` | false when a batch of the selection has no check Merget waits for |
-| `not_encouraged` | true while such a batch's CI has not finished: merging now is allowed, and Merget suggests waiting; tell the user. `past_bound`: it has run past the repository's CI timeout |
+| `required_ci` | false when a batch of the selection requires no check: its CI is all optional, and an ordinary Merge waits for it all the same |
+| `not_encouraged` | true while such a batch's CI has not finished. Merget waits for that CI to pass before it merges, as for any other; Merge anyways would not wait, only where `merge_anyway_available` is true. `past_bound`: it has run past the repository's CI timeout |
 | `route`, `merge_method` | `push` (one push lands it) or `merge_api` (GitHub's merge API, one pull request at a time); the merge method it lands with, null when unknown |
-| `authorization` | with `merge_requested`: the standing request, `{id, by, surface, state}` |
-| `blocked_by` | with `waiting_for_review` or `needs_intervention`: what needs a person, as the queue's attention list writes it |
+| `authorization` | with `merge_requested`: the standing request, `{id, by, surface, state, skip_optional_ci}`, `skip_optional_ci` true for one a person asked with Merge anyways |
+| `blocked_by` | with `waiting_for_review` or `needs_intervention`: what needs a person, as the queue's attention list writes it; empty where `hold` says it |
+| `ci_unavailable` | with `batch_ci_unavailable`: `{checks_on_head, fallback}`, the checks GitHub showed on the pull request's head (Merget's own left out) and `update_branch_then_merge_on_github` or null; null in every other state |
+| `last_change` | the newest merge into the queue's branch that Merget did not make through the queue, else null: `{kind, merged, ahead_of, merge_commit, at, by, requests}`, `kind` `external_merge` for one merged on GitHub, `ahead_of` the pull request it jumped, `requests` what it did to the queue's merge requests (`{authorization_id, outcome, reason, remaining}`, `outcome` `rebased` or `cancelled`). It only says why the order moved: the state and what lands when already read the new order. Tell the user what merged, and read the proposal again before asking for a yes |
 | `changes_to_review` | in merge order, each member Merget itself changed (the conflicts it resolved, the repairs it made): `{number, run_id, tree, conflicts, repairs, warning, unavailable}`, `warning` set when the resolution may omit an author's work, `unavailable` when no complete preview exists. The state is unchanged and a merge never waits on them: name them to the user, who reads the changes in each one's run |
-| `links` | `merge`: the dashboard's link to this proposal, null unless a land can be requested now; `queue`: the queue's page |
+| `links` | `merge`: the dashboard's confirmation link for this proposal while its state offers a Merge, else null; `queue`: the queue's page |
 
 ### Proposal states
 
 | `state` | Means | Say |
 |---------|-------|-----|
-| `ready` | the request merges every member now, or right after the batch ahead (`lands_after_batch`) | the order and the CI; ask |
-| `merge_after_ci` | some members land once a batch's CI passes (`lands_after_ci`), by the same request | what lands now and what after CI; ask |
+| `ready` | one Merge lands every member now, each in a green batch whose CI passed (optional jobs included) with its own PR checks passed, or right after the batch ahead (`lands_after_batch`): "Merge N PRs" | the order and the CI; ask |
+| `merge_after_ci` | some members wait for checks (`lands_after_ci`): a Merge is recorded now and lands them in order as their checks pass, with no second yes: "Merge N PRs when checks pass" | what lands now and what when checks pass; ask |
 | `smaller_batch` | an `exact` cut inside a batch: Merget cuts that batch again to the members asked for and tests it before they land | that the cut is tested again first; ask |
-| `ci_running_not_required` | a batch's CI is still running and Merget does not wait for it (`not_encouraged`) | that merging now is allowed and Merget suggests waiting for the CI; ask |
-| `merge_requested` | a request already covers it (`authorization`) | who asked; follow it by the code it was made with, or in the plan's `land_authorization` whose `id` is `authorization.id` ([following a request](#following-a-request)) |
-| `waiting_for_review` | not offered: changes were requested, or a commit awaits approval (`blocked_by`) | what review it waits for |
-| `needs_intervention` | not offered: something needs a person first (`blocked_by`: conflicts, findings, a failing check, a red target branch, …) | what, and how it is fixed |
-| `waiting` | not offered now, for the reason in `waiting` | why; there is nothing to land |
+| `merge_requested` | a request already covers it (`authorization`) | who asked, and what it lands as it reads now; follow it by the code it was made with, or in the plan's `land_authorization` whose `id` is `authorization.id` ([following a request](#following-a-request)) |
+| `waiting_for_review` | not offered: changes were requested, or a commit awaits approval (`blocked_by`, or `hold`) | what review it waits for |
+| `needs_intervention` | not offered: something needs a person first (`blocked_by`: conflicts, findings, a failing check, a red target branch, …; or `hold`) | what, and how it is fixed |
+| `batch_ci_unavailable` | not offered: batch CI did not run on Merget's branch, so Merget composes no batch for the pull request and offers no Merge, nor Merge anyways (`ci_unavailable`) | that batch CI did not run there and which checks did; with `fallback`, that under strict protection the branch is updated, then merged on GitHub once its checks pass; while the plan's `ci_absent` is set, `retry_batch_ci` asks Merget to try a batch again |
+| `waiting` | not offered now, for the reason in `waiting`, or in `hold` when one is set | why; there is nothing to land. `checks_failed`: the check has to pass (re-run or fix it); Merge anyways on Merget's queue page (`links.queue`) only where `merge_anyway_available` is true |
 | `final` | the pull request is merged or closed | that it is |
 
 ### Following a request
 
 A `land` with a code answers at once ("requested"); its members land as
-their batches do. Follow it by its code,
+their checks pass, batch by batch in its order. Follow it by its code,
 `merget_queue_get {repo, view: "proposal", code}`, read again after a
 while, never in a tight loop:
 
 - `state` `merge_requested` with `changed: false`: the request stands
-  (`authorization`).
+  (`authorization`). The members in `landed` have merged: say so. Any
+  other member is in `lands_now` only while Merget would land it at
+  once — never while its batch is tested again, as after a rebase over a
+  merge made on GitHub — and the rest in `lands_after_ci`. With
+  `checks_failed` beside it, a check failed on a member since the request
+  was made: the members in `checks_failed.holds` do not land until it
+  passes, the others keep their timing, and the request stands until they
+  land, it expires or someone cancels it. Say which check failed and which
+  pull requests wait for it; the request can be cancelled (`cancel_land`,
+  or on the queue page), and the queue page offers Merge anyways only
+  after that, where the proposal then reads `merge_anyway_available` true.
 - `state` `final`: it has landed; tell the user it merged.
 - `changed: true` with `changed_because: "request_ended"`: it ended
-  without landing all it asked for — cancelled by a person, or ended by
-  Merget (a red batch, a pause, or what [voids a request](#land)). The
-  plan's `land_authorization` whose `id` is the request's says why
-  (`void_reason`) and what merged first (`landed`, `remaining`). The
-  proposal in its place is a new one: never land it without a new yes.
+  without landing all it asked for — cancelled by a person, expired, or
+  ended by Merget (a red batch it covers, a pause, or what
+  [voids a request](#land)). The plan's `land_authorization` whose `id` is
+  the request's says why (`void_reason`) and what merged first (`landed`,
+  `remaining`). The proposal in its place is a new one: never land it
+  without a new yes.
+
+A red batch ends a request only where it covers it: a batch at the head of
+the queue, with no batch ahead still landing, that the request covers
+whole or that carries it. A red batch behind one still testing or landing
+is held, not judged; once the batch ahead has landed and it leads, its red
+ends the request that covers it, even in part (sooner where Merget
+replaces it without the pull requests its diagnosis named). Any other
+batch the request covers only in part is cut again to what it covers and
+ends nothing, and a passing lane's red never ends a request that names the
+lane. A failed PR check, or a failed check the target does not require,
+leaves its batch green: the request stands, holding back the members
+`checks_failed.holds` names. Where Merget holds a batch because CI
+confirmed a break at a line Merget flagged, the batch reads red and ends
+the request the same way, a request asked with Merge anyways included.
+
+After a merge Merget did not make through the queue, a pull request merged
+on GitHub or a commit pushed by hand, Merget rebases a standing request
+onto the new target branch rather than ending it, and its batches are
+tested again there before anything still to land reads as landing now.
+`last_change` says what merged and what became of each request.
 
 `view: "events"` with `number` lists that pull request's own events,
 `merged` among them. The request's events, `land_cancelled`
@@ -188,9 +227,26 @@ land the code that read shows.
 - `merget_pr_findings`'s `next_steps` (the `merget-pr` skill) adds, right
   after its `waits for:` line, when a green batch carrying the pull
   request waits for a person's Merge: "Read merget_queue_get view proposal
-  number N, explain it, and land its code once the user says yes.", N
-  that pull request. It is not given while the queue is paused, nor for
-  a passing lane that does not lead the queue.
+  number N and explain it; land its code once the user says yes, unless
+  it reads waiting checks_failed: no code lands it, and the check has to
+  pass, or, where merge_anyway_available is true, the user can choose
+  Merge anyways on Merget's queue page (links.queue). Once a Merge stands
+  (merge_requested), report the pull requests in landed as merged and
+  what else lands now and what later; with checks_failed, the pull
+  requests in checks_failed.holds wait for that check and the others keep
+  their timing.", N that pull request. It is not given while the queue is
+  paused, nor for a passing lane that does not lead the queue. The step is
+  the same while checks run and once one has failed: the proposal says
+  which.
+
+On GitHub, a queued pull request's **Merget** check opens with "Merge with
+Merget": what a Merge through Merget lands from it, in order, its batch CI
+("Batch CI: …") and a link to review and merge it in Merget's dashboard;
+Merget's comment on the pull request says the same. They read the queue's
+stored proposal, and while a check is failing they name no Merge anyways
+("re-run or fix `lint`, or open Merget's queue page for the other
+options"). The link is a person's step in the dashboard: read the proposal
+and land its code instead.
 
 ## `land`
 
@@ -213,18 +269,26 @@ beside it is 409 `proposal_changed`. A repeat that comes before the first
 answer was kept is built from the request instead: `requested`, `scope`,
 `kind`, `authorization_id`, `batch_id`, `members`, `proposal` and
 `surface`, with no `lands_now`, `lands_next` or `lands_later`. Report from
-`members` then.
+`members` then. A code lands the normal way, never Merge anyways: a
+selection whose checks failed is 409 `checks_failed` and records nothing,
+whatever else is sent beside the code.
 
 **Queue mode: "Merge N pull requests".** Send `count` and `members`: the
 first `count` entries of the offer, in merge order, each `{number, head_sha}`.
 The offer is the plan's items whose `landing.tier` is `batch`, `next` or
 `sequence`, ordered by `landing.position` — the green batch's members first,
 then those of batches still in CI behind it, then the ready pull requests
-behind them. It leaves one standing request that lands through the batches:
+behind them. It leaves one standing request that lands through the batches,
+each member once its own PR checks and its batch's CI, optional jobs
+included, have passed:
 
-- `count` equal to the green batch's size lands that batch;
-- `count` beyond it lands the batch now (`lands_now`) and the rest as each batch carrying them passes CI (`lands_later`), with no further request: `lands_next` are those already in a batch in CI, the others go into follow-up batches;
+- `count` equal to the green batch's size lands that batch, now if its checks have passed (`lands_now`), else as they pass;
+- `count` beyond it lands now what has passed (`lands_now`) and the rest as their checks pass (`lands_later`), with no further request: `lands_next` are those already in a batch in CI, the others go into follow-up batches;
 - `count` below it lands nothing now (`recut: true`): a batch of exactly `count` is cut, tested and landed.
+
+A red batch the request covers ends it ([following a request](#following-a-request)
+says where); a failed PR check holds back the members it holds and leaves
+the request standing.
 
 The request is bound to what the user saw. A commit Merget did not publish
 on a member, a re-preparation, a reorder, a mode or policy change, a hold, or
@@ -239,6 +303,13 @@ GitHub refused to merge, whole.
 
 **The passing lane.** `kind: "lane"` with the lane's `batch_id` (the live
 lane when absent) and its `commit_sha`, whole.
+
+**Merge anyways** is not an action here: it is a person's choice on
+Merget's queue page, which lets a request land without waiting for the
+members' PR checks and their batches' optional CI. No code carries it and
+this tool never asks it. Point the user to it only where the proposal's
+`merge_anyway_available` (or `checks_failed.merge_anyway_available`) is
+true; a request asked with it reads `authorization.skip_optional_ci: true`.
 
 **Merge anyway.** `override: true`, with `batch_id` or else the one red
 batch on offer: lands a batch Merget certified although required CI **failed**
@@ -261,7 +332,7 @@ Refusals, all 409 unless noted:
 | `land_already_requested` | another request stands already (with a code, one not made with it) | show it (`land_authorization`); `cancel_land` only if the user asks |
 | `proposal_changed` (`why`, `proposal`) | with a code: the merge it names is no longer the offer's (`why: "selection"`), or a request made with it ended without landing (`why: "request_ended"`, `previous`: `{authorization_id, state, void_reason}`); `proposal` is the current one, under its own code (`code` null when nothing is offered). One that offers no Merge says why: a member left the queue (`waiting` `not_queued`), branch protection holds it, or a write to the target branch is under way (`hold`; `waiting` `target_write_pending`) | explain the new proposal and ask again — never land its code without a new yes; one that offers no Merge: tell the user why, and read it again later |
 | `exclusive_not_current` | with a code: Merget is checking the repository's GitHub rules again | wait a minute, then send the same code again (the user's yes still covers it), at most twice; still refused, tell the user Merget is re-checking the repository's GitHub rules, and stop |
-| `landing_not_proven` (`checks`, `batch_id`) | where the repository's landing contract is on: a batch the code would land carries a breakage, checks that fail on the batch and pass on the trunk | name those `checks` to the user; send the same code again with `over_breakage: true` only on a second, explicit yes to merging over them |
+| `checks_failed` (`checks_failed`, `queue_url`, `proposal`) | with a code: a check failed in the selection (`checks_failed`: the pull request, the check, `on` `pr` or `batch`), a breakage on a check the target does not require included; Merget does not merge over it by a code, and nothing was recorded. `proposal` is the selection's | tell the user which check failed and that it has to pass (re-run or fix it); only where `checks_failed.merge_anyway_available` is true, that Merge anyways is on Merget's queue page (`queue_url`), the user's choice there. Read the proposal again once the check passes; never resend the code before |
 | `proposal_not_applicable` (`mode`) | the repository is not in Queue mode (`mode` names its mode); Merget proposes merges in Queue mode only, so the proposal view refuses too | tell the user Merget offers no merge there and the pull request is merged on GitHub; never retry |
 | `proposal_not_found` (404) | no proposal of this repository has that code | read `view: "proposal"` again |
 | `invalid_body` (400) | a code with `override` or `kind: "lane"`, or with a `branch` other than its queue's | send the code alone |
@@ -276,7 +347,7 @@ who asked. A push already under way still lands its current batch
 (`in_flight`); nothing beyond it does. Confirm first: the user, or a
 colleague, may be waiting on that landing.
 
-- `authorization_id`, the `land` answer's (or `land_authorization.id` in the plan): that request only, in its own queue, whatever `kind` and `branch` say. One that already ended answers 200 `{cancelled: false, authorization_id, state, void_reason, standing_authorization_id}` and touches nothing, so a late cancel never takes back a newer request; `standing_authorization_id` names the one standing now, if any. An id no request of the repository has is 404 `land_not_requested`.
+- `authorization_id`, the `land` answer's (or `land_authorization.id` in the plan): that request only, in its own queue, whatever `kind` and `branch` say. One that already ended answers 200 `{cancelled: false, authorization_id, state, void_reason, standing_authorization_id}` and touches nothing, so a late cancel never takes back a newer request; `standing_authorization_id` names the one standing now, if any. An id no request of the repository has is 404 `land_not_requested`, one that is not a uuid 400 `invalid_argument`. With `proposal` too, the code decides.
 - `proposal`, the code a request was made with: that request, as by its id, and the answer adds `proposal: {code}` and `repeat: false`. When that cancel took back a request that stood, cancelling by the same code again answers as the first time, with `repeat: true`. When the request had already ended, the answer is `cancelled: false` as above, with `proposal` and `repeat: false`, and a second cancel answers the same again. 404 `proposal_not_found` for an unknown code, `land_not_requested` when no request was made with it.
 - Neither: whatever request stands, `kind: "lane"` for the passing lane's; 404 `land_not_requested` when none does.
 

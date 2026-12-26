@@ -35,16 +35,17 @@ The version header became `Merget-Api-Version` at the same time;
 ## 0.12.0 — 2026-12-22
 
 Merging through merge proposals. **Release this with or after the Merget
-release that carries merge proposals** (`merget_queue_get` view
+releases that carry merge proposals** (`merget_queue_get` view
 `proposal`, `merget_queue_action` `land` with `proposal` and `cancel_land`
-with `authorization_id`); a server without them refuses the view.
+with `authorization_id`), **Retry batch CI** (`retry_batch_ci`) **and the
+analytics by surface**; a server without them refuses the view and the
+action.
 
 - **Merging.** `merget-operate` gains a Merging section for "merge #N"
   and "merge everything that's ready": read
   `merget_queue_get {repo, view: "proposal", number}`; explain the order,
-  how many pull requests, each batch's CI (`finished`, `outcome`, and
-  `not_encouraged`: merging now is allowed, Merget suggests waiting) and
-  what lands now and what after CI; get an explicit yes; `land` with
+  how many pull requests, each batch's CI (`finished`, `outcome`) and
+  what lands now and what when checks pass; get an explicit yes; `land` with
   `proposal`, the code; report requested, then follow the request by its
   code (`view: "proposal"`, `code`): `merge_requested` while it stands,
   `final` once it merged, `changed_because: "request_ended"` when it ended
@@ -60,11 +61,11 @@ with `authorization_id`); a server without them refuses the view.
   description names merging a pull request.
 - **The proposal view.** `merget-operate`'s queue reference gains "Merge
   proposals": the document's fields, its states (`ready`,
-  `merge_after_ci`, `smaller_batch`, `ci_running_not_required`,
-  `merge_requested`, `waiting_for_review`, `needs_intervention`, `waiting`,
-  `final`) and the refusals of a `land` with a code (`proposal_changed`,
-  `exclusive_not_current`, `landing_not_proven`, `proposal_not_applicable`,
-  `proposal_not_found`,
+  `merge_after_ci`, `smaller_batch`, `merge_requested`,
+  `waiting_for_review`, `needs_intervention`, `batch_ci_unavailable`,
+  `waiting`, `final`; only the first three offer a Merge) and the refusals
+  of a `land` with a code (`proposal_changed`, `checks_failed`,
+  `exclusive_not_current`, `proposal_not_applicable`, `proposal_not_found`,
   `invalid_body`). Its
   tools reference gives `merget_queue_get`'s `exact` and `code`, and
   `merget_queue_action`'s `proposal` (`land`, `cancel_land`) and
@@ -97,8 +98,10 @@ with `authorization_id`); a server without them refuses the view.
   name `cancel_land`'s `proposal`. A code is passed exactly as shown (the
   schema takes 6 to 8 characters). `kind: "sequence"` may go with
   `proposal`; only `lane` is refused. Read by code under a standing
-  request, the members have no `tier`, `batch_id` or `stack_parent`, and
-  `batches` and `lands_*` are empty and `ci` null. A second cancel by code
+  request, the members have no `tier`, `batch_id` or `stack_parent`,
+  `batches` and `lands_after_batch` are empty and `ci` null, and
+  `lands_now`, `lands_after_ci`, `landed` and `checks_failed` read the
+  request. A second cancel by code
   answers `repeat: true` only when the first took back a request that
   stood; otherwise it answers `cancelled: false` with `repeat: false`
   again.
@@ -115,8 +118,44 @@ with `authorization_id`); a server without them refuses the view.
   user; the code lands once the queue offers it again.
 - **A leading lane.** A green passing lane that leads the queue is
   offered like any batch: its members get the findings document's next
-  step and the proposal reads it ready. Only a lane that does not lead
-  reads `waiting` `lane`.
+  step and the proposal offers it (`ready` once its CI and its members' PR
+  checks have passed). Only a lane that does not lead reads `waiting`
+  `lane`.
+- **Checks before a Merge.** An ordinary Merge, a code's included, lands a
+  member only once its own PR checks and its batch's CI, optional jobs
+  included, have passed; only the dashboard's Merge anyways, a person's
+  choice on Merget's queue page, skips that wait. The skill says so
+  wherever it says when a Merge lands (the plan's `bypassed_checks`
+  included): `lands_now` is what has passed, `merge_after_ci` is "Merge N
+  PRs when checks pass", and `not_encouraged` marks CI on a batch that
+  requires no check, which Merget waits for all the same. A failed check
+  reads `waiting` `checks_failed` (`checks_failed`, with `holds`), no code
+  lands it (409 `checks_failed`, whatever is sent beside the code), and
+  the agent names Merge anyways only where `merge_anyway_available` is
+  true, never where Merget holds a batch for a break CI confirmed at a line
+  it flagged. Beside a standing request, `landed` lists what merged and
+  `checks_failed.holds` what waits for a check that failed since. A red
+  batch ends a request only where it covers it, as "Following a request"
+  says; `authorization.skip_optional_ci` marks a request asked with Merge
+  anyways. The retired `ci_running_not_required` and the code's
+  `landing_not_proven` advice are gone.
+- **Batch CI that did not run.** `batch_ci_unavailable` and its
+  `ci_unavailable` (`checks_on_head`, `fallback`) say what is left; the
+  plan's `ci_absent` and `merget_queue_action` `retry_batch_ci` (Retry
+  batch CI, which merges nothing) are named.
+- **Merges made on GitHub.** A proposal's `last_change` says what merged
+  outside the queue and what became of each request; a standing request
+  is rebased onto the new target branch and its batches tested again.
+- **The GitHub check and comment.** The pull request's **Merget** check
+  and Merget's comment show the same merge with a dashboard link, a
+  person's step; the agent lands the code. The findings document's next
+  step is quoted as the server now writes it.
+- **Live batches.** `merget_queue_get` `batches` with `state: "live"`, and
+  the plan's `batches`, leave out a batch Merget is about to end and the
+  batches tested behind it.
+- **Analytics.** `merget_analytics` `queue` gains `merges_by_surface`
+  (with `merge_anyways`), `proposal_ready_to_merged_ms` and
+  `confirmations`.
 
 ## 0.11.0 — 2026-12-20
 
