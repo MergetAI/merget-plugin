@@ -149,9 +149,8 @@ action.
   request needs CI on its own commit, and holds it while it cannot read
   the target's protection.
 - **Merges made on GitHub.** A proposal's `last_change` says what merged
-  outside the queue (`kind` `external_merge` for a merge on GitHub, or
-  `merge_now` for Merget's Merge now, `by` naming who asked; `event_id`
-  the queue event of the merge) and what became of each request; an
+  outside the queue (`kind` `external_merge` for a merge on GitHub, `by`
+  naming who merged it; `event_id` the queue event of the merge) and what became of each request; an
   ordinary standing request is rebased onto the new target branch and its
   batches tested again, while one asked with Merge anyways, or a Merge
   anyway over a red batch, ends.
