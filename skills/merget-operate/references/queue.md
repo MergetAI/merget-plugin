@@ -168,7 +168,8 @@ while, never in a tight loop:
 - `state` `final`: it has landed; tell the user it merged.
 - `changed: true` with `changed_because: "request_ended"`: it ended
   without landing all it asked for — cancelled by a person, expired, or
-  ended by Merget (a red batch it covers, a pause, or what
+  ended by Merget (a red batch it covers, a pause, a merge it did not make
+  that the request cannot follow, below, or what
   [voids a request](#land)). The plan's `land_authorization` whose `id` is
   the request's says why (`void_reason`) and what merged first (`landed`,
   `remaining`). The proposal in its place is a new one: never land it
@@ -189,10 +190,15 @@ confirmed a break at a line Merget flagged, the batch reads red and ends
 the request the same way, a request asked with Merge anyways included.
 
 After a merge Merget did not make through the queue, a pull request merged
-on GitHub or a commit pushed by hand, Merget rebases a standing request
-onto the new target branch rather than ending it, and its batches are
-tested again there before anything still to land reads as landing now.
-`last_change` says what merged and what became of each request.
+on GitHub or a commit pushed by hand, Merget rebases an ordinary standing
+request onto the new target branch rather than ending it, and its batches
+are tested again there before anything still to land reads as landing now.
+A request asked with Merge anyways (`authorization.skip_optional_ci`
+true), a Merge anyway over a red batch, and a passing lane's request whose
+lane cannot be composed again over the new branch end instead ("the target
+branch received a commit Merget did not land"). `last_change` says what
+merged and what became of each request: `requests[].outcome` is `rebased`,
+or `cancelled` with its `reason`.
 
 `view: "events"` with `number` lists that pull request's own events,
 `merged` among them. The request's events, `land_cancelled`

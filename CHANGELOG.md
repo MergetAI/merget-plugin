@@ -144,8 +144,10 @@ action.
   plan's `ci_absent` and `merget_queue_action` `retry_batch_ci` (Retry
   batch CI, which merges nothing) are named.
 - **Merges made on GitHub.** A proposal's `last_change` says what merged
-  outside the queue and what became of each request; a standing request
-  is rebased onto the new target branch and its batches tested again.
+  outside the queue and what became of each request; an ordinary standing
+  request is rebased onto the new target branch and its batches tested
+  again, while one asked with Merge anyways, or a Merge anyway over a red
+  batch, ends.
 - **The GitHub check and comment.** The pull request's **Merget** check
   and Merget's comment show the same merge with a dashboard link, a
   person's step; the agent lands the code. The findings document's next
